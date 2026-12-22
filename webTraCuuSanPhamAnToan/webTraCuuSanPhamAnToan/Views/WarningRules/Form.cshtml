@@ -1,0 +1,22 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.WarningRuleViewModel
+@{
+    var editing = Model.Id.HasValue;
+    ViewData["Title"] = editing ? "Sửa quy tắc" : "Thêm quy tắc cảnh báo";
+    var ingredients = (IEnumerable<webTraCuuSanPhamAnToan.Models.Entities.ThanhPhan>)ViewBag.Ingredients;
+    var types = (IEnumerable<webTraCuuSanPhamAnToan.Models.Entities.LoaiSanPham>)ViewBag.ProductTypes;
+    var targets = (IEnumerable<webTraCuuSanPhamAnToan.Models.Entities.DoiTuongCanhBao>)ViewBag.Targets;
+}
+<section class="panel form-panel">
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>Thành phần<select asp-for="IngredientId"><option value="">Chọn thành phần</option>@foreach (var item in ingredients) { <option value="@item.MaThanhPhan">@item.TenThanhPhan</option> }</select></label>
+            <label>Loại sản phẩm (để trống áp dụng tất cả)<select asp-for="ProductTypeId"><option value="">Tất cả loại</option>@foreach (var item in types) { <option value="@item.MaLoai">@item.TenLoai</option> }</select></label>
+            <label>Mức cảnh báo<select asp-for="WarningLevel"><option>GREEN</option><option>YELLOW</option><option>RED</option><option>UNKNOWN</option></select></label>
+            <label>Đối tượng cần lưu ý<select asp-for="SelectedTargets" size="5" multiple>@foreach (var target in targets) { <option value="@target.MaDoiTuong" selected="@Model.SelectedTargets.Contains(target.MaDoiTuong)">@target.TenDoiTuong</option> }</select></label>
+            <label class="full-span">Điều kiện cảnh báo<textarea asp-for="Condition" rows="4"></textarea></label>
+            <label class="full-span">Nguồn tham khảo<input asp-for="Source" /></label>
+        </div>
+        <div class="form-actions"><a class="button button-secondary" asp-action="Index">Hủy</a><button class="button button-primary">Lưu quy tắc</button></div>
+    </form>
+</section>

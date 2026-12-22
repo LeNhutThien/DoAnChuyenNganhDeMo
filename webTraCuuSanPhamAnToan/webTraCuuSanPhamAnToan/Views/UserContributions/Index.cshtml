@@ -1,0 +1,60 @@
+@model IReadOnlyList<webTraCuuSanPhamAnToan.Models.ViewModels.UserContributionItemViewModel>
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "Đóng góp sản phẩm của tôi";
+}
+
+<section class="panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">CỘNG ĐỒNG (FR08)</p>
+            <h2>Đóng góp sản phẩm của tôi</h2>
+        </div>
+        <a class="button button-small button-primary" asp-action="Create">+ Đóng góp sản phẩm mới</a>
+    </div>
+    <p class="muted" style="margin:0 0 14px;">Sản phẩm đóng góp được kiểm duyệt bởi Quản trị viên trước khi công khai vào cơ sở dữ liệu chung. Ảnh gửi kèm được lưu trữ riêng tư.</p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-box">
+            <p class="empty-state">Bạn chưa gửi đóng góp sản phẩm nào.</p>
+            <a class="button button-small button-primary" asp-action="Create">Gửi đóng góp đầu tiên</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Sản phẩm</th><th>Mã vạch</th><th>Loại / danh mục</th><th>Ngày gửi</th><th>Ảnh</th><th>Trạng thái</th><th>Phản hồi</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var pillClass = item.Status switch { "DA_DUYET" => "active", "TU_CHOI" => "locked", _ => "" };
+                        <tr>
+                            <td><strong>@item.ProductName</strong></td>
+                            <td>@(item.Barcode ?? "—")</td>
+                            <td>@item.ProductTypeName / @item.CategoryName</td>
+                            <td>@item.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@item.ImageCount ảnh</td>
+                            <td><span class="state-pill @pillClass">@item.Status</span></td>
+                            <td>
+                                @if (item.Status == "DA_DUYET" && item.ApprovedProductId.HasValue)
+                                {
+                                    <a asp-controller="PublicProducts" asp-action="Detail" asp-route-id="@item.ApprovedProductId.Value">Xem sản phẩm →</a>
+                                }
+                                else if (item.Status == "TU_CHOI" && !string.IsNullOrWhiteSpace(item.RejectionReason))
+                                {
+                                    <span class="danger-text">@item.RejectionReason</span>
+                                }
+                                else
+                                {
+                                    <span class="muted">Đang chờ duyệt</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

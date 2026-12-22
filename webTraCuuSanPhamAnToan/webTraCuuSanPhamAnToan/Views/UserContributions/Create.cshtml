@@ -1,0 +1,93 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.UserContributionFormViewModel
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "Đóng góp sản phẩm mới";
+}
+
+<section class="panel form-panel" style="margin:0 auto;">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">CỘNG ĐỒNG (FR08)</p>
+            <h2>Gửi thông tin sản phẩm mới</h2>
+        </div>
+        <a class="button button-small button-secondary" asp-action="Index">← Danh sách của tôi</a>
+    </div>
+    <p class="muted" style="margin:0 0 12px;">Sản phẩm gửi lên sẽ ở trạng thái <strong>CHO_DUYET</strong> và chỉ xuất hiện công khai sau khi Admin xác minh.</p>
+
+    <form asp-action="Create" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label class="full-span">Tên sản phẩm *
+                <input asp-for="ProductName" required />
+                <span asp-validation-for="ProductName" class="field-error"></span>
+            </label>
+            <label>Mã vạch (EAN-13 / UPC)
+                <input asp-for="Barcode" placeholder="Ví dụ: 8939990000016" />
+                <span asp-validation-for="Barcode" class="field-error"></span>
+            </label>
+            <label>Thương hiệu
+                <input asp-for="Brand" />
+            </label>
+            <label>Loại sản phẩm *
+                <select asp-for="ProductTypeId" asp-items="Model.ProductTypes" id="productTypeSelect" required>
+                    <option value="">Chọn loại sản phẩm</option>
+                </select>
+                <span asp-validation-for="ProductTypeId" class="field-error"></span>
+            </label>
+            <label>Danh mục *
+                <select asp-for="CategoryId" id="categorySelect" required>
+                    <option value="">Chọn danh mục</option>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <option value="@cat.Id" data-type="@cat.ProductTypeId" selected="@(Model.CategoryId == cat.Id)">@cat.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="CategoryId" class="field-error"></span>
+            </label>
+            <label>Nhà sản xuất
+                <input asp-for="Manufacturer" />
+            </label>
+            <label>Xuất xứ
+                <input asp-for="Origin" />
+            </label>
+            <label class="full-span">Nguyên văn bảng thành phần (trên bao bì)
+                <textarea asp-for="OcrText" rows="5" placeholder="Nhập đầy đủ danh sách thành phần trên nhãn..."></textarea>
+            </label>
+            <label class="full-span">Ảnh bao bì / bảng thành phần (tối đa 5 ảnh, JPG/PNG/WEBP, mỗi ảnh ≤ 5 MB)
+                <input type="file" name="Images" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple />
+                <span asp-validation-for="Images" class="field-error"></span>
+                <small>Ảnh chưa duyệt được lưu trữ riêng tư, chỉ Admin mới có quyền xem để kiểm duyệt.</small>
+            </label>
+        </div>
+        <div class="form-actions">
+            <a class="button button-secondary" asp-action="Index">Hủy</a>
+            <button type="submit" class="button button-primary">Gửi đóng góp</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+<script>
+    (function () {
+        const typeSelect = document.getElementById('productTypeSelect');
+        const categorySelect = document.getElementById('categorySelect');
+        if (!typeSelect || !categorySelect) return;
+        const options = Array.from(categorySelect.querySelectorAll('option[data-type]'));
+        function filterCategories() {
+            const selectedType = typeSelect.value;
+            let hasVisibleSelection = false;
+            options.forEach(opt => {
+                const visible = !selectedType || opt.dataset.type === selectedType;
+                opt.hidden = !visible;
+                opt.disabled = !visible;
+                if (visible && opt.selected) hasVisibleSelection = true;
+            });
+            if (!hasVisibleSelection && categorySelect.value !== '') {
+                categorySelect.value = '';
+            }
+        }
+        typeSelect.addEventListener('change', filterCategories);
+        filterCategories();
+    })();
+</script>
+}

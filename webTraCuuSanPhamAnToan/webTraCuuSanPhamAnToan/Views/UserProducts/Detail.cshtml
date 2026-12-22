@@ -1,0 +1,175 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.UserProductDetailViewModel
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = Model.Product.TenSanPham;
+    var typeLabel = Model.Product.LoaiSanPham?.TenLoai == "THUC_PHAM" ? "Thực phẩm" : Model.Product.LoaiSanPham?.TenLoai == "MY_PHAM" ? "Mỹ phẩm" : Model.Product.LoaiSanPham?.TenLoai;
+}
+
+<section class="panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">CHI TIẾT SẢN PHẨM · @typeLabel?.ToUpperInvariant()</p>
+            <h2>@Model.Product.TenSanPham</h2>
+        </div>
+        <div class="actions">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form asp-controller="Favorites" asp-action="Toggle" method="post">
+                    <input type="hidden" name="productId" value="@Model.Product.MaSanPham" />
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                    <button type="submit" class="button button-small @(Model.IsFavorite ? "button-danger" : "button-secondary")">@(Model.IsFavorite ? "♥ Bỏ yêu thích" : "♡ Lưu yêu thích")</button>
+                </form>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Product.MaVach))
+            {
+                <form asp-controller="UserAnalysis" asp-action="AnalyzeBarcode" method="post">
+                    <input type="hidden" name="barcode" value="@Model.Product.MaVach" />
+                    <button type="submit" class="button button-small button-primary">Phân tích &amp; lưu lịch sử</button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="detail-meta-grid">
+        <div><span class="meta-label">Mã vạch</span><strong>@(Model.Product.MaVach ?? "Không có")</strong></div>
+        <div><span class="meta-label">Thương hiệu</span><strong>@(Model.Product.ThuongHieu ?? "Chưa cập nhật")</strong></div>
+        <div><span class="meta-label">Nhà sản xuất</span><strong>@(Model.Product.NhaSanXuat ?? "Chưa cập nhật")</strong></div>
+        <div><span class="meta-label">Xuất xứ</span><strong>@(Model.Product.XuatXu ?? "Chưa cập nhật")</strong></div>
+        <div><span class="meta-label">Danh mục</span><strong>@(Model.Product.DanhMuc?.TenDanhMuc ?? "—")</strong></div>
+        <div><span class="meta-label">Nguồn / Xác minh</span>
+            <strong>@(Model.Product.NguonDuLieu ?? "NOI_BO")</strong>
+            <span class="state-pill @(Model.Product.TrangThaiXacMinh == "DA_XAC_MINH" ? "active" : "")">@Model.Product.TrangThaiXacMinh</span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Product.MoTa))
+    {
+        <p class="detail-desc">@Model.Product.MoTa</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.Product.NguyenVanThanhPhan))
+    {
+        <h3 class="subheading">Nguyên văn bảng thành phần</h3>
+        <div class="raw-ingredients-box">@Model.Product.NguyenVanThanhPhan</div>
+    }
+</section>
+
+@if (Model.Analysis is not null)
+{
+    <section class="panel section-block">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">KẾT QUẢ PHÂN TÍCH @(Model.IsPersonalized ? "· CÁ NHÂN HÓA THEO HỒ SƠ" : "· MỨC CHUNG (KHÁCH)")</p>
+                <h2>
+                    Mức cảnh báo: <span class="warning-pill @Model.Analysis.WarningLevel.ToLowerInvariant()">@Model.Analysis.WarningLevel</span>
+                </h2>
+            </div>
+            <span class="state-pill">@Model.Analysis.DataCompleteness</span>
+        </div>
+        <p class="recommendation-text">@Model.Analysis.Recommendation</p>
+
+        @if (!Model.IsPersonalized)
+        {
+            <div class="info-banner">
+                Bạn đang xem cảnh báo chung. <a asp-controller="Auth" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Đăng nhập</a> để hệ thống đối chiếu dị ứng và nhóm đối tượng cá nhân.
+            </div>
+        }
+
+        @if (Model.Analysis.PersonalWarnings.Count > 0)
+        {
+            <div class="warning-box red">
+                <h4>Cảnh báo cá nhân theo hồ sơ của bạn</h4>
+                <ul>@foreach (var w in Model.Analysis.PersonalWarnings) { <li>@w</li> }</ul>
+            </div>
+        }
+
+        @if (Model.Interactions.Count > 0)
+        {
+            <h3 class="subheading">Cảnh báo tương tác hoạt chất mỹ phẩm (@Model.Interactions.Count)</h3>
+            <div class="interaction-list">
+                @foreach (var it in Model.Interactions)
+                {
+                    <div class="interaction-card @it.Severity.ToLowerInvariant()">
+                        <div class="interaction-head">
+                            <strong>@it.GroupA (@it.MatchedA) + @it.GroupB (@it.MatchedB)</strong>
+                            <span class="warning-pill @it.Severity.ToLowerInvariant()">@it.Severity</span>
+                        </div>
+                        <p>@it.Reason</p>
+                        <small><strong>Gợi ý:</strong> @it.Advice</small>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.Analysis.GeneralWarnings.Count > 0)
+        {
+            <div class="warning-box yellow">
+                <h4>Cảnh báo chung</h4>
+                <ul>@foreach (var w in Model.Analysis.GeneralWarnings) { <li>@w</li> }</ul>
+            </div>
+        }
+
+        @if (Model.Analysis.CrossWarnings.Count > 0)
+        {
+            <div class="warning-box neutral">
+                <h4>Cảnh báo chéo (có thể chứa)</h4>
+                <ul>@foreach (var w in Model.Analysis.CrossWarnings) { <li>@w</li> }</ul>
+            </div>
+        }
+
+        <h3 class="subheading">Chi tiết thành phần đã đối chiếu (@Model.Analysis.Ingredients.Count)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Thành phần trên nhãn</th><th>Khớp trong từ điển</th><th>Phương thức</th><th>Mức độ</th><th>Ghi chú</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Analysis.Ingredients)
+                    {
+                        var reasons = item.PersonalReasons.Concat(item.GeneralReasons).ToList();
+                        <tr>
+                            <td>@item.Input</td>
+                            <td>@(item.CanonicalName ?? "Chưa nhận diện")</td>
+                            <td><span class="state-pill">@item.MatchType</span></td>
+                            <td><span class="warning-pill @item.WarningLevel.ToLowerInvariant()">@item.WarningLevel</span></td>
+                            <td>@(reasons.Count > 0 ? string.Join("; ", reasons) : "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else
+{
+    <section class="panel section-block">
+        <p class="empty-state">Sản phẩm này chưa có dữ liệu bảng thành phần để phân tích.</p>
+    </section>
+}
+
+@if (Model.SaferAlternatives.Count > 0)
+{
+    <section class="panel section-block">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">GỢI Ý THAY THẾ</p>
+                <h2>Sản phẩm có mức cảnh báo thấp hơn</h2>
+            </div>
+        </div>
+        <p class="muted alternative-note">Gợi ý dựa trên sản phẩm cùng loại/danh mục trong cơ sở dữ liệu nội bộ theo hồ sơ hiện tại (DB hiện chưa có cột giá để lọc theo phân khúc giá).</p>
+        <div class="product-card-grid">
+            @foreach (var alt in Model.SaferAlternatives)
+            {
+                <a class="product-card" asp-action="Detail" asp-route-id="@alt.Product.MaSanPham">
+                    <div class="product-card-top">
+                        <span class="warning-pill @alt.WarningLevel.ToLowerInvariant()">@alt.WarningLevel</span>
+                        <span class="state-pill">@(alt.SameCategory ? "Cùng danh mục" : "Cùng loại")</span>
+                    </div>
+                    <h3>@alt.Product.TenSanPham</h3>
+                    <p class="muted">@(alt.Product.ThuongHieu ?? "Chưa rõ thương hiệu") · @(alt.Product.DanhMuc?.TenDanhMuc ?? "")</p>
+                    <small class="product-barcode">@alt.Summary</small>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+<p style="margin-top: 18px;"><a class="button button-secondary" asp-action="Index">← Quay lại danh sách sản phẩm</a></p>

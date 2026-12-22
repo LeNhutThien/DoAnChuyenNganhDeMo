@@ -1,0 +1,63 @@
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<section class="welcome-card" aria-labelledby="welcome-title">
+    <div class="welcome-copy">
+        <p class="eyebrow">NỀN TẢNG QUẢN TRỊ</p>
+        <h2 id="welcome-title">Chào mừng đến với Ingredient Checker</h2>
+        <p>Không gian quản lý dữ liệu sản phẩm, thành phần và mức độ cảnh báo an toàn.</p>
+    </div>
+    <div class="welcome-art" aria-hidden="true">
+        <div class="art-circle"></div>
+        <div class="art-card">
+            <span class="art-check">✓</span>
+            <span><i></i><i></i><i></i></span>
+        </div>
+        <div class="art-leaf">✳</div>
+    </div>
+</section>
+
+<section class="section-block" aria-labelledby="overview-title">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">TÌNH HÌNH HỆ THỐNG</p>
+            <h2 id="overview-title">Tổng quan dữ liệu</h2>
+        </div>
+        <span class="data-badge"><span class="status-dot" aria-hidden="true"></span> Chưa kết nối dữ liệu</span>
+    </div>
+
+    <div class="metric-grid">
+        <article class="metric-card">
+            <div class="metric-top"><span>Sản phẩm</span><span class="metric-icon purple" aria-hidden="true">◈</span></div>
+            <p class="metric-value">—</p>
+            <p class="metric-note">Tổng sản phẩm trong hệ thống</p>
+        </article>
+        <article class="metric-card">
+            <div class="metric-top"><span>Thành phần</span><span class="metric-icon green" aria-hidden="true">✳</span></div>
+            <p class="metric-value">—</p>
+            <p class="metric-note">Thành phần đã được phân loại</p>
+        </article>
+        <article class="metric-card">
+            <div class="metric-top"><span>Chờ duyệt</span><span class="metric-icon orange" aria-hidden="true">◷</span></div>
+            <p class="metric-value">—</p>
+            <p class="metric-note">Đóng góp cần quản trị viên xem xét</p>
+        </article>
+        <article class="metric-card">
+            <div class="metric-top"><span>Quy tắc cảnh báo</span><span class="metric-icon blue" aria-hidden="true">⌁</span></div>
+            <p class="metric-value">—</p>
+            <p class="metric-note">Quy tắc an toàn đang áp dụng</p>
+        </article>
+    </div>
+</section>
+
+<section class="section-block setup-panel" aria-labelledby="setup-title">
+    <div class="setup-icon" aria-hidden="true">i</div>
+    <div>
+        <h2 id="setup-title">Nền tảng web đã sẵn sàng</h2>
+        <p>Dashboard và cấu trúc MVC đã được khởi tạo. Các số liệu sẽ xuất hiện khi hoàn tất kết nối cơ sở dữ liệu và các chức năng quản lý.</p>
+    </div>
+    <span class="setup-label">GIAI ĐOẠN 1</span>
+</section>
+
+<p class="security-note">Bản nền hiện chưa có đăng nhập và phân quyền quản trị. Không triển khai công khai trước khi bổ sung xác thực.</p>

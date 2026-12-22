@@ -1,0 +1,23 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.ProductFormViewModel
+@{
+    var editing = Model.MaSanPham.HasValue;
+    ViewData["Title"] = editing ? "Sửa sản phẩm" : "Thêm sản phẩm";
+}
+<section class="panel form-panel">
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.MaSanPham" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>Tên sản phẩm <span asp-validation-for="TenSanPham" class="field-error"></span><input asp-for="TenSanPham" /></label>
+            <label>Mã vạch <span asp-validation-for="MaVach" class="field-error"></span><input asp-for="MaVach" /></label>
+            <label>Loại sản phẩm <span asp-validation-for="MaLoai" class="field-error"></span><select asp-for="MaLoai" asp-items="Model.ProductTypes"><option value="">Chọn loại</option></select></label>
+            <label>Danh mục <span asp-validation-for="MaDanhMuc" class="field-error"></span><select asp-for="MaDanhMuc" asp-items="Model.Categories"><option value="">Chọn danh mục</option></select></label>
+            <label>Thương hiệu<input asp-for="ThuongHieu" /></label>
+            <label>Nhà sản xuất<input asp-for="NhaSanXuat" /></label>
+            <label>Xuất xứ<input asp-for="XuatXu" /></label>
+            <label>Thành phần trong từ điển <select asp-for="SelectedIngredients" asp-items="Model.Ingredients" size="6" multiple></select><small>Giữ Ctrl để chọn nhiều thành phần.</small></label>
+            <label class="full-span">Nguyên văn bảng thành phần<textarea asp-for="NguyenVanThanhPhan" rows="4"></textarea></label>
+            <label class="full-span">Mô tả<textarea asp-for="MoTa" rows="3"></textarea></label>
+        </div>
+        <div class="form-actions"><a class="button button-secondary" asp-action="Index">Hủy</a><button class="button button-primary" type="submit">Lưu sản phẩm</button></div>
+    </form>
+</section>

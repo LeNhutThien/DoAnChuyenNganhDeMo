@@ -1,0 +1,14 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.CategoryFormViewModel
+@{
+    var editing = Model.Id.HasValue;
+    ViewData["Title"] = editing ? "Sửa danh mục" : "Thêm danh mục";
+}
+<section class="panel form-panel">
+    <form asp-action="@(editing ? "EditCategory" : "CreateCategory")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <label>Tên danh mục<input asp-for="Name" /><span asp-validation-for="Name" class="field-error"></span></label>
+        <label>Loại sản phẩm<select asp-for="ProductTypeId" asp-items="Model.ProductTypes"><option value="">Chọn loại</option></select><span asp-validation-for="ProductTypeId" class="field-error"></span></label>
+        <label>Mô tả<textarea asp-for="Description" rows="3"></textarea></label>
+        <div class="form-actions"><a class="button button-secondary" asp-action="Index">Hủy</a><button class="button button-primary">Lưu</button></div>
+    </form>
+</section>

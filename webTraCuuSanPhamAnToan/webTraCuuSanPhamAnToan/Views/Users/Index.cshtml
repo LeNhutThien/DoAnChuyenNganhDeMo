@@ -1,0 +1,20 @@
+@model IReadOnlyList<webTraCuuSanPhamAnToan.Models.ViewModels.UserAdminViewModel>
+@{
+    ViewData["Title"] = "Tài khoản";
+}
+<section class="panel">
+    <div class="section-heading"><div><p class="eyebrow">PHÂN QUYỀN</p><h2>Quản lý tài khoản</h2></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Đổi vai trò</th><th>Thao tác</th></tr></thead><tbody>
+    @foreach (var user in Model)
+    {
+        var statusClass = user.Status == "HOAT_DONG" ? "active" : "locked";
+        <tr>
+            <td><strong>@user.Name</strong><small class="table-subtext">@user.Email</small></td>
+            <td>@user.Role</td>
+            <td><span class="state-pill @statusClass">@user.Status</span></td>
+            <td><form asp-action="UpdateRole" asp-route-id="@user.Id" method="post" class="inline-form"><select name="roleId" asp-items="user.Roles" aria-label="Vai trò của @user.Name"></select><button type="submit" class="button button-small button-secondary">Lưu</button></form></td>
+            <td><form asp-action="UpdateStatus" asp-route-id="@user.Id" method="post"><button type="submit" class="button button-small @(user.Status == "HOAT_DONG" ? "button-danger" : "button-secondary")">@(user.Status == "HOAT_DONG" ? "Khóa" : "Mở khóa")</button></form></td>
+        </tr>
+    }
+    </tbody></table></div>
+</section>

@@ -1,0 +1,75 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.UserProductListViewModel
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "Tra cứu sản phẩm";
+}
+
+<section class="panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">CƠ SỞ DỮ LIỆU</p>
+            <h2>Tra cứu sản phẩm</h2>
+        </div>
+        <a class="button button-small button-primary" asp-controller="UserAnalysis" asp-action="Index">Phân tích mã vạch / OCR</a>
+    </div>
+
+    <form method="get" class="filter-form">
+        <input name="search" value="@Model.Search" placeholder="Tìm theo tên sản phẩm, thương hiệu hoặc mã vạch..." />
+        <select name="productTypeId" asp-items="Model.ProductTypes">
+            <option value="">Tất cả loại sản phẩm</option>
+        </select>
+        <select name="categoryId" asp-items="Model.Categories">
+            <option value="">Tất cả danh mục</option>
+        </select>
+        <button class="button button-primary" type="submit">Tìm kiếm</button>
+        <a class="button button-secondary" asp-action="Index">Xóa lọc</a>
+    </form>
+
+    @if (Model.Products.Count == 0)
+    {
+        <div class="empty-box">
+            <p class="empty-state">Không tìm thấy sản phẩm phù hợp với điều kiện lọc.</p>
+            <div class="hero-actions" style="justify-content:center;">
+                <a class="button button-small button-primary" asp-controller="UserAnalysis" asp-action="Index" asp-route-mode="ocr">Phân tích bảng thành phần</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="button button-small button-secondary" asp-controller="UserContributions" asp-action="Create">Đóng góp sản phẩm mới</a>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <p class="muted" style="margin: 0 0 14px;">Tìm thấy <strong>@Model.Products.Count</strong> sản phẩm.</p>
+        <div class="product-card-grid">
+            @foreach (var product in Model.Products)
+            {
+                var typeLabel = product.LoaiSanPham?.TenLoai == "THUC_PHAM" ? "Thực phẩm" : product.LoaiSanPham?.TenLoai == "MY_PHAM" ? "Mỹ phẩm" : product.LoaiSanPham?.TenLoai;
+                var isFav = Model.FavoriteIds.Contains(product.MaSanPham);
+                <div class="product-card">
+                    <div class="product-card-top">
+                        <span class="state-pill">@typeLabel</span>
+                        @if (product.TrangThaiXacMinh == "DA_XAC_MINH")
+                        {
+                            <span class="state-pill active">Đã xác minh</span>
+                        }
+                    </div>
+                    <h3><a asp-action="Detail" asp-route-id="@product.MaSanPham">@product.TenSanPham</a></h3>
+                    <p class="muted">@(product.ThuongHieu ?? "Chưa rõ thương hiệu") · @(product.DanhMuc?.TenDanhMuc ?? "")</p>
+                    <small class="product-barcode">Mã vạch: @(product.MaVach ?? "Không có")</small>
+                    <div class="product-card-actions">
+                        <a class="button button-small button-primary" asp-action="Detail" asp-route-id="@product.MaSanPham">Xem &amp; phân tích</a>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <form asp-controller="Favorites" asp-action="Toggle" method="post" class="no-margin">
+                                <input type="hidden" name="productId" value="@product.MaSanPham" />
+                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                <button type="submit" class="button button-small @(isFav ? "button-danger" : "button-secondary")">@(isFav ? "♥ Đã thích" : "♡ Yêu thích")</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>

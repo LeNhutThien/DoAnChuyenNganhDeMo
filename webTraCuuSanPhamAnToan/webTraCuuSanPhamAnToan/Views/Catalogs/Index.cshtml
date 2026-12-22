@@ -1,0 +1,22 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.CatalogIndexViewModel
+@{
+    ViewData["Title"] = "Danh mục dữ liệu";
+}
+<section class="panel">
+    <div class="section-heading"><div><p class="eyebrow">DỮ LIỆU THAM CHIẾU</p><h2>Danh mục sản phẩm</h2></div><a class="button button-primary" asp-action="CreateCategory">Thêm danh mục</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Tên danh mục</th><th>Loại sản phẩm</th><th>Mô tả</th><th></th></tr></thead><tbody>
+    @foreach (var item in Model.Categories) { <tr><td>@item.TenDanhMuc</td><td>@(Model.ProductTypes.TryGetValue(item.MaLoai, out var type) ? type : "—")</td><td>@item.MoTa</td><td><a asp-action="EditCategory" asp-route-id="@item.MaDanhMuc">Sửa</a></td></tr> }
+    </tbody></table></div>
+</section>
+<section class="panel">
+    <div class="section-heading"><div><p class="eyebrow">DỊ ỨNG</p><h2>Từ điển dị ứng</h2></div><a class="button button-primary" asp-action="CreateAllergy">Thêm dị ứng</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Tên dị ứng</th><th>Mô tả</th><th></th></tr></thead><tbody>
+    @foreach (var item in Model.Allergies) { <tr><td>@item.TenDiUng</td><td>@item.MoTa</td><td><a asp-action="EditAllergy" asp-route-id="@item.MaDiUng">Sửa</a></td></tr> }
+    </tbody></table></div>
+</section>
+<section class="panel">
+    <div class="section-heading"><div><p class="eyebrow">CẢNH BÁO CÁ NHÂN</p><h2>Đối tượng cần lưu ý</h2></div><a class="button button-primary" asp-action="CreateWarningTarget">Thêm đối tượng</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Mã</th><th>Tên đối tượng</th><th>Nhóm</th><th>Mô tả</th><th></th></tr></thead><tbody>
+    @foreach (var item in Model.WarningTargets) { <tr><td>@item.MaCode</td><td>@item.TenDoiTuong</td><td>@item.LoaiDoiTuong</td><td>@item.MoTa</td><td><a asp-action="EditWarningTarget" asp-route-id="@item.MaDoiTuong">Sửa</a></td></tr> }
+    </tbody></table></div>
+</section>

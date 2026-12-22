@@ -1,0 +1,12 @@
+[
+  {
+    "ContainingType": "webTraCuuSanPhamAnToan.Controllers.Api.HealthController",
+    "Method": "Live",
+    "RelativePath": "api/v1/health/live",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  }
+]

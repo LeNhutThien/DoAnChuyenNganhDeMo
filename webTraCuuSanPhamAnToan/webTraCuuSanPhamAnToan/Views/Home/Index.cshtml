@@ -1,0 +1,109 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.UserHomeViewModel
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "Trang chủ";
+}
+
+<section class="user-hero">
+    <div class="user-hero-copy">
+        <p class="eyebrow">INGREDIENT CHECKER</p>
+        <h1>Kiểm tra thành phần thực phẩm &amp; mỹ phẩm trước khi sử dụng</h1>
+        <p class="hero-desc">Tra cứu mã vạch, phân tích bảng thành phần (OCR/nhập tay) và nhận cảnh báo cá nhân hóa theo hồ sơ dị ứng, loại da và nhóm sức khỏe của bạn.</p>
+
+        <form asp-controller="UserAnalysis" asp-action="AnalyzeBarcode" method="post" class="hero-search-form">
+            <input name="barcode" type="text" placeholder="Nhập mã vạch (ví dụ: 8939990000016)..." aria-label="Mã vạch sản phẩm" />
+            <button type="submit" class="button button-primary">Tra cứu mã vạch</button>
+        </form>
+
+        <div class="hero-actions">
+            <a class="button button-secondary" asp-controller="UserAnalysis" asp-action="Index" asp-route-mode="barcode" asp-route-autoScan="true">📷 Quét mã bằng Webcam</a>
+            <a class="button button-secondary" asp-controller="UserAnalysis" asp-action="Index" asp-route-mode="ocr">Phân tích bảng thành phần</a>
+            <a class="button button-secondary" asp-controller="UserAnalysis" asp-action="Index" asp-route-mode="interactions">Kiểm tra tương tác mỹ phẩm</a>
+            <a class="button button-secondary" asp-controller="PublicProducts" asp-action="Index">Duyệt danh sách sản phẩm</a>
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="button button-secondary" asp-controller="Auth" asp-action="Register">Tạo hồ sơ dị ứng miễn phí</a>
+            }
+        </div>
+    </div>
+
+    <div class="hero-stats">
+        <div class="hero-stat-card">
+            <strong>@Model.ProductCount</strong>
+            <span>Sản phẩm đang hoạt động</span>
+        </div>
+        <div class="hero-stat-card">
+            <strong>@Model.IngredientCount</strong>
+            <span>Hoạt chất trong từ điển</span>
+        </div>
+        <div class="hero-stat-card">
+            <strong>@Model.RuleCount</strong>
+            <span>Quy tắc cảnh báo</span>
+        </div>
+    </div>
+</section>
+
+<section class="section-block">
+    <div class="user-feature-grid">
+        <div class="user-feature-card">
+            <span class="warning-pill green">GREEN / FULL</span>
+            <h3>Chưa phát hiện cảnh báo</h3>
+            <p class="muted">Chỉ áp dụng khi nhận diện đầy đủ thành phần và không trùng quy tắc cảnh báo hiện có (không đồng nghĩa an toàn tuyệt đối).</p>
+        </div>
+        <div class="user-feature-card">
+            <span class="warning-pill yellow">YELLOW</span>
+            <h3>Cần thận trọng</h3>
+            <p class="muted">Có thành phần cần lưu ý tùy điều kiện, liều lượng hoặc đối tượng sử dụng như tiểu đường, da nhạy cảm.</p>
+        </div>
+        <div class="user-feature-card">
+            <span class="warning-pill red">RED</span>
+            <h3>Có yếu tố cần tránh</h3>
+            <p class="muted">Trùng với dị ứng đã khai báo hoặc quy tắc chuyên môn khuyến cáo tránh.</p>
+        </div>
+        <div class="user-feature-card">
+            <span class="warning-pill unknown">UNKNOWN / PARTIAL</span>
+            <h3>Chưa đủ dữ liệu</h3>
+            <p class="muted">Còn thành phần chưa nhận diện được; hệ thống không bao giờ tự coi dữ liệu thiếu là an toàn.</p>
+        </div>
+    </div>
+</section>
+
+<section class="panel section-block">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">KHÁM PHÁ</p>
+            <h2>Sản phẩm nổi bật</h2>
+        </div>
+        <a class="button button-small button-secondary" asp-controller="PublicProducts" asp-action="Index">Xem tất cả</a>
+    </div>
+
+    @if (Model.FeaturedProducts.Count == 0)
+    {
+        <p class="empty-state">Chưa có sản phẩm nào trong hệ thống.</p>
+    }
+    else
+    {
+        <div class="product-card-grid">
+            @foreach (var product in Model.FeaturedProducts)
+            {
+                var typeLabel = product.LoaiSanPham?.TenLoai == "THUC_PHAM" ? "Thực phẩm" : product.LoaiSanPham?.TenLoai == "MY_PHAM" ? "Mỹ phẩm" : product.LoaiSanPham?.TenLoai;
+                <a class="product-card" asp-controller="PublicProducts" asp-action="Detail" asp-route-id="@product.MaSanPham">
+                    <div class="product-card-top">
+                        <span class="state-pill">@typeLabel</span>
+                        @if (product.TrangThaiXacMinh == "DA_XAC_MINH")
+                        {
+                            <span class="state-pill active">Đã xác minh</span>
+                        }
+                        else
+                        {
+                            <span class="state-pill">Chưa xác minh</span>
+                        }
+                    </div>
+                    <h3>@product.TenSanPham</h3>
+                    <p class="muted">@(product.ThuongHieu ?? "Chưa rõ thương hiệu") · @(product.DanhMuc?.TenDanhMuc ?? "")</p>
+                    <small class="product-barcode">Mã vạch: @(product.MaVach ?? "Không có")</small>
+                </a>
+            }
+        </div>
+    }
+</section>

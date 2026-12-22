@@ -1,0 +1,27 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.ContributionReviewViewModel
+@{
+    ViewData["Title"] = "Xem xét đóng góp";
+}
+<section class="panel form-panel">
+    <p class="eyebrow">NGƯỜI GỬI: @Model.SubmittedBy</p>
+    <form asp-action="Review" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>Tên sản phẩm<span asp-validation-for="ProductName" class="field-error"></span><input asp-for="ProductName" /></label>
+            <label>Mã vạch<input asp-for="Barcode" /></label>
+            <label>Loại sản phẩm<select asp-for="ProductTypeId" asp-items="Model.ProductTypes"></select></label>
+            <label>Danh mục<select asp-for="CategoryId" asp-items="Model.Categories"></select></label>
+            <label>Thương hiệu<input asp-for="Brand" /></label>
+            <label>Nhà sản xuất<input asp-for="Manufacturer" /></label>
+            <label>Xuất xứ<input asp-for="Origin" /></label>
+            <label class="full-span">Nội dung OCR / bảng thành phần<textarea asp-for="OcrText" rows="6"></textarea></label>
+            <label class="full-span">Lý do từ chối (bắt buộc nếu từ chối)<textarea asp-for="RejectionReason" rows="3"></textarea></label>
+        </div>
+        @if (Model.Images.Count > 0)
+        {
+            <h3 class="subheading">Ảnh đính kèm</h3>
+            <ul>@foreach (var image in Model.Images) { <li><a asp-action="Image" asp-route-id="@Model.Id" asp-route-imageId="@image.Id">@image.Kind</a></li> }</ul>
+        }
+        <div class="form-actions"><a class="button button-secondary" asp-action="Index">Quay lại</a><button name="decision" value="REJECT" class="button button-danger" type="submit">Từ chối</button><button name="decision" value="APPROVE" class="button button-primary" type="submit">Duyệt và cập nhật</button></div>
+    </form>
+</section>

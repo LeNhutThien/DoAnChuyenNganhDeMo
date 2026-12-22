@@ -1,0 +1,375 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.UserAnalysisPageViewModel
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "Phân tích sản phẩm & tương tác hoạt chất";
+    var autoScan = ViewBag.AutoScan is true;
+}
+
+<section class="panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">CÔNG CỤ PHÂN TÍCH</p>
+            <h2>Tra cứu mã vạch, quét webcam &amp; tương tác hoạt chất</h2>
+        </div>
+    </div>
+
+    <div class="tab-bar" role="tablist">
+        <a class="tab-link @(Model.Mode == "barcode" ? "active" : "")" asp-action="Index" asp-route-mode="barcode">Tra cứu mã vạch &amp; Webcam</a>
+        <a class="tab-link @(Model.Mode == "ocr" ? "active" : "")" asp-action="Index" asp-route-mode="ocr">Phân tích bảng thành phần (OCR / Nhập tay)</a>
+        <a class="tab-link @(Model.Mode == "interactions" ? "active" : "")" asp-action="Index" asp-route-mode="interactions">Tương tác hoạt chất mỹ phẩm</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.LookupMessage))
+    {
+        <div class="alert-error" role="alert">
+            @Model.LookupMessage
+            @if (Model.Mode == "barcode" && User.Identity?.IsAuthenticated == true && !string.IsNullOrWhiteSpace(Model.Barcode) && Model.ExternalProduct is null)
+            {
+                <div style="margin-top:8px;">
+                    <a class="button button-small button-primary" asp-controller="UserContributions" asp-action="Create" asp-route-barcode="@Model.Barcode">Đóng góp sản phẩm mã @Model.Barcode</a>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.ExternalNotices.Count > 0)
+    {
+        <div class="info-banner">
+            <strong>Lưu ý từ API bên ngoài:</strong>
+            <ul style="margin:6px 0 0; padding-left:18px;">
+                @foreach (var note in Model.ExternalNotices)
+                {
+                    <li>@note</li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (Model.Mode == "barcode")
+    {
+        <form asp-action="AnalyzeBarcode" method="post" class="analysis-form" id="barcodeForm">
+            <div class="form-grid">
+                <label>Mã vạch sản phẩm (EAN-13 / EAN-8 / UPC)
+                    <div class="barcode-input-row">
+                        <input id="barcodeInput" name="barcode" value="@Model.Barcode" placeholder="VD: 8939990000016 · 3017620422003 · 3337875597388" />
+                        <button type="button" id="startScanBtn" class="button button-secondary scanner-trigger">📷 Quét Webcam</button>
+                    </div>
+                </label>
+                <label>Loại sản phẩm (bỏ trống để tự dò qua API chung)
+                    <select name="productTypeId" asp-items="Model.ProductTypes">
+                        <option value="">Tự động (DB nội bộ → OFF v3 / OBF / OPF / UPCitemdb)</option>
+                    </select>
+                </label>
+            </div>
+
+            <div id="scannerPanel" class="scanner-panel" data-auto-scan="@(autoScan ? "true" : "false")" hidden>
+                <div class="scanner-header">
+                    <strong>Quét mã vạch bằng Webcam / Camera</strong>
+                    <div class="scanner-controls">
+                        <label class="scanner-auto-check"><input type="checkbox" id="autoSubmitScan" checked /> Tự tra cứu khi quét xong</label>
+                        <button type="button" id="switchCamBtn" class="button button-small button-secondary">Đổi camera</button>
+                        <button type="button" id="stopScanBtn" class="button button-small button-danger">Đóng</button>
+                    </div>
+                </div>
+                <div id="scannerViewport" class="scanner-viewport">
+                    <video id="scannerVideo" playsinline muted hidden></video>
+                    <div id="scannerReticle" class="scanner-reticle" aria-hidden="true" hidden></div>
+                    <div id="scannerFallback" hidden></div>
+                </div>
+                <p id="scannerStatus" class="scanner-status">Nhấn "Quét Webcam" để mở camera.</p>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="button button-primary">Tra cứu &amp; phân tích</button>
+            </div>
+        </form>
+        <p class="muted" style="margin-top:10px;">
+            Thứ tự tra cứu: <strong>DB nội bộ</strong> → <strong>Open Food Facts</strong> (thực phẩm) / <strong>Open Beauty Facts</strong> (mỹ phẩm) / <strong>Open Products Facts</strong> (sản phẩm khác) → <strong>UPCitemdb</strong> (dự phòng nhận diện tên/thương hiệu). Hệ thống luôn tự phân tích bằng Analysis Engine nội bộ.
+        </p>
+        <p class="muted" style="margin-top:4px;">
+            Mã thử nhanh: <code>8939990000016</code> (nội bộ), <code>3017620422003</code> (Nutella - Open Food Facts), <code>3337875597388</code> (CeraVe - Open Beauty Facts).
+        </p>
+    }
+    else if (Model.Mode == "ocr")
+    {
+        <form asp-action="AnalyzeOcr" method="post" class="analysis-form">
+            <div class="form-grid">
+                <label class="full-span">Loại sản phẩm *
+                    <select name="productTypeId" asp-items="Model.ProductTypes" required>
+                        <option value="">Chọn Thực phẩm hoặc Mỹ phẩm</option>
+                    </select>
+                </label>
+                <label class="full-span">Nội dung bảng thành phần (dán văn bản OCR hoặc nhập tay) *
+                    <textarea name="ocrText" rows="6" placeholder="Ví dụ: Aqua, Glycerin, Niacinamide, Ascorbic Acid, Retinol..." required>@Model.OcrText</textarea>
+                    <small>Với Mỹ phẩm, hệ thống tự động kiểm tra luôn các cặp hoạt chất có thể tương tác/gây kích ứng khi dùng chung.</small>
+                </label>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="button button-primary">Phân tích ngay</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <p class="muted" style="margin:0 0 12px;">Chọn các hoạt chất bạn đang dùng chung trong cùng một chu trình dưỡng da (hoặc dán danh sách thành phần từ nhiều sản phẩm) để kiểm tra cảnh báo tương tác tham khảo.</p>
+        <form asp-action="CheckInteractions" method="post">
+            <div class="checkbox-grid-2">
+                @foreach (var opt in Model.CosmeticActiveOptions)
+                {
+                    <label class="checkbox-card">
+                        <input type="checkbox" name="activeCodes" value="@opt.Code" checked="@Model.SelectedActiveCodes.Contains(opt.Code)" />
+                        <span><strong>@opt.DisplayName</strong><small>Ví dụ: @opt.ExampleAliases</small></span>
+                    </label>
+                }
+            </div>
+            <label style="display:block; margin-top:14px; font-size:11px; font-weight:650; color:#48566b;">
+                Hoặc dán danh sách thành phần / hoạt chất (phân tách bằng dấu phẩy hoặc xuống dòng)
+                <textarea name="routineText" rows="3" style="margin-top:6px;" placeholder="Ví dụ: Vitamin C, Retinol, Salicylic Acid (BHA)...">@Model.RoutineText</textarea>
+            </label>
+            <div class="form-actions">
+                <button type="submit" class="button button-primary">Kiểm tra tương tác</button>
+            </div>
+        </form>
+    }
+</section>
+
+@if (Model.Mode == "interactions" && Model.InteractionChecked)
+{
+    <section class="panel section-block">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">KẾT QUẢ KIỂM TRA TƯƠNG TÁC MỸ PHẨM</p>
+                <h2>@(Model.Interactions.Count == 0 ? "Chưa phát hiện cảnh báo tương tác" : $"Phát hiện {Model.Interactions.Count} lưu ý tương tác")</h2>
+            </div>
+            <span class="warning-pill @(Model.Interactions.Any(x => x.Severity == "RED") ? "red" : Model.Interactions.Count > 0 ? "yellow" : "green")">
+                @(Model.Interactions.Any(x => x.Severity == "RED") ? "RED" : Model.Interactions.Count > 0 ? "YELLOW" : "GREEN")
+            </span>
+        </div>
+
+        @if (Model.Interactions.Count == 0)
+        {
+            <p class="recommendation-text">Chưa phát hiện cặp hoạt chất xung đột trong bộ quy tắc tương tác tham khảo hiện có. Vẫn nên theo dõi độ dung nạp thực tế của làn da (đặc biệt với da nhạy cảm).</p>
+        }
+        else
+        {
+            <div class="interaction-list">
+                @foreach (var it in Model.Interactions)
+                {
+                    <div class="interaction-card @it.Severity.ToLowerInvariant()">
+                        <div class="interaction-head">
+                            <strong>@it.GroupA (@it.MatchedA) + @it.GroupB (@it.MatchedB)</strong>
+                            <span class="warning-pill @it.Severity.ToLowerInvariant()">@it.Severity</span>
+                        </div>
+                        <p>@it.Reason</p>
+                        <small><strong>Gợi ý:</strong> @it.Advice</small>
+                    </div>
+                }
+            </div>
+        }
+        <p class="muted" style="margin-top:12px;">Lưu ý: Danh sách tương tác chỉ mang tính chất tham khảo phổ thông, không thay thế tư vấn của bác sĩ da liễu hoặc chuyên gia mỹ phẩm.</p>
+    </section>
+}
+
+@if (Model.ExternalProduct is not null)
+{
+    <section class="panel section-block external-source-card">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">DỮ LIỆU QUỐC TẾ · @Model.ExternalProduct.SourceCode</p>
+                <h2>@Model.ExternalProduct.ProductName</h2>
+            </div>
+            <div class="actions">
+                @if (Model.ExternalProduct.IdentityOnly)
+                {
+                    <span class="state-pill">CHỈ NHẬN DIỆN</span>
+                }
+                <span class="warning-pill yellow">CHUA_XAC_MINH</span>
+            </div>
+        </div>
+        <div class="external-layout">
+            @if (!string.IsNullOrWhiteSpace(Model.ExternalProduct.ImageUrl))
+            {
+                <img src="@Model.ExternalProduct.ImageUrl" alt="@Model.ExternalProduct.ProductName" class="external-thumb" referrerpolicy="no-referrer" />
+            }
+            <div>
+                <p class="muted" style="margin:0 0 6px;">
+                    Nguồn: <strong>@Model.ExternalProduct.SourceName</strong> ·
+                    Mã vạch: <strong>@Model.ExternalProduct.Barcode</strong> ·
+                    Thương hiệu: <strong>@(Model.ExternalProduct.Brand ?? "Chưa rõ")</strong> ·
+                    Xuất xứ: <strong>@(Model.ExternalProduct.Origin ?? "Chưa rõ")</strong>
+                </p>
+                @if (!string.IsNullOrWhiteSpace(Model.ExternalProduct.Categories))
+                {
+                    <p class="muted" style="margin:0 0 6px;">Danh mục nguồn ngoài: @Model.ExternalProduct.Categories</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.ExternalProduct.IngredientText))
+                {
+                    <div class="raw-ingredients-box" style="margin:8px 0;">@Model.ExternalProduct.IngredientText</div>
+                    @if (Model.ExternalProduct.SourceCode == "OPEN_BEAUTY_FACTS")
+                    {
+                        <small class="muted">Chỉ lấy danh sách thành phần thô từ Open Beauty Facts; phần phân tích cảnh báo và tương tác do Analysis Engine của hệ thống tự thực hiện.</small>
+                    }
+                }
+                else
+                {
+                    <p class="muted">Nguồn @Model.ExternalProduct.SourceName chưa có nguyên văn bảng thành phần cho sản phẩm này.</p>
+                }
+                <div class="hero-actions" style="margin-top:10px;">
+                    <a class="button button-small button-secondary" href="@Model.ExternalProduct.SourceUrl" target="_blank" rel="noopener noreferrer">Xem nguồn @Model.ExternalProduct.SourceName ↗</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="button button-small button-primary"
+                           asp-controller="UserContributions"
+                           asp-action="Create"
+                           asp-route-barcode="@Model.ExternalProduct.Barcode"
+                           asp-route-productName="@Model.ExternalProduct.ProductName"
+                           asp-route-brand="@Model.ExternalProduct.Brand"
+                           asp-route-origin="@Model.ExternalProduct.Origin"
+                           asp-route-ocrText="@Model.ExternalProduct.IngredientText"
+                           asp-route-productTypeId="@Model.ProductTypeId">Gửi đóng góp để xác minh nội bộ</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@if (Model.Result is not null)
+{
+    <section class="panel section-block">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">KẾT QUẢ PHÂN TÍCH @(Model.IsPersonalized ? "· CÁ NHÂN HÓA" : "· MỨC CHUNG")</p>
+                <h2>
+                    @if (Model.FoundProduct is not null)
+                    {
+                        <span>@Model.FoundProduct.TenSanPham — </span>
+                    }
+                    <span class="warning-pill @Model.Result.WarningLevel.ToLowerInvariant()">@Model.Result.WarningLevel</span>
+                </h2>
+            </div>
+            <div class="actions">
+                <span class="state-pill">@Model.Result.DataCompleteness</span>
+                @if (Model.FoundProduct is not null && User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="Favorites" asp-action="Toggle" method="post">
+                        <input type="hidden" name="productId" value="@Model.FoundProduct.MaSanPham" />
+                        <input type="hidden" name="returnUrl" value="/products/@Model.FoundProduct.MaSanPham" />
+                        <button type="submit" class="button button-small @(Model.IsFavorite ? "button-danger" : "button-secondary")">@(Model.IsFavorite ? "♥ Đã thích" : "♡ Lưu yêu thích")</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <p class="recommendation-text">@Model.Result.Recommendation</p>
+
+        @if (Model.SavedHistoryId.HasValue)
+        {
+            <div class="alert-success">
+                Đã lưu kết quả này vào lịch sử quét. <a asp-controller="History" asp-action="Detail" asp-route-id="@Model.SavedHistoryId.Value">Xem bản ghi đã lưu →</a>
+            </div>
+        }
+        else if (!Model.IsPersonalized)
+        {
+            <div class="info-banner">
+                Bạn đang dùng chế độ Khách (không lưu lịch sử). <a asp-controller="Auth" asp-action="Login">Đăng nhập</a> để kiểm tra dị ứng cá nhân và lưu lịch sử.
+            </div>
+        }
+
+        @if (Model.Result.PersonalWarnings.Count > 0)
+        {
+            <div class="warning-box red">
+                <h4>Cảnh báo cá nhân</h4>
+                <ul>@foreach (var w in Model.Result.PersonalWarnings) { <li>@w</li> }</ul>
+            </div>
+        }
+
+        @if (Model.Interactions.Count > 0)
+        {
+            <h3 class="subheading">Cảnh báo tương tác giữa các hoạt chất mỹ phẩm (@Model.Interactions.Count)</h3>
+            <div class="interaction-list">
+                @foreach (var it in Model.Interactions)
+                {
+                    <div class="interaction-card @it.Severity.ToLowerInvariant()">
+                        <div class="interaction-head">
+                            <strong>@it.GroupA (@it.MatchedA) + @it.GroupB (@it.MatchedB)</strong>
+                            <span class="warning-pill @it.Severity.ToLowerInvariant()">@it.Severity</span>
+                        </div>
+                        <p>@it.Reason</p>
+                        <small><strong>Gợi ý:</strong> @it.Advice</small>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.Result.GeneralWarnings.Count > 0)
+        {
+            <div class="warning-box yellow">
+                <h4>Cảnh báo chung</h4>
+                <ul>@foreach (var w in Model.Result.GeneralWarnings) { <li>@w</li> }</ul>
+            </div>
+        }
+
+        @if (Model.Result.CrossWarnings.Count > 0)
+        {
+            <div class="warning-box neutral">
+                <h4>Cảnh báo chéo (có thể chứa)</h4>
+                <ul>@foreach (var w in Model.Result.CrossWarnings) { <li>@w</li> }</ul>
+            </div>
+        }
+
+        <h3 class="subheading">Bảng đối chiếu thành phần (@Model.Result.Ingredients.Count)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Đầu vào</th><th>Khớp với</th><th>Phương thức</th><th>Mức cảnh báo</th><th>Chi tiết</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Result.Ingredients)
+                    {
+                        var reasons = item.PersonalReasons.Concat(item.GeneralReasons).ToList();
+                        <tr>
+                            <td>@item.Input</td>
+                            <td>@(item.CanonicalName ?? "Chưa nhận diện")</td>
+                            <td><span class="state-pill">@item.MatchType</span></td>
+                            <td><span class="warning-pill @item.WarningLevel.ToLowerInvariant()">@item.WarningLevel</span></td>
+                            <td>@(reasons.Count > 0 ? string.Join("; ", reasons) : "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (Model.SaferAlternatives.Count > 0)
+{
+    <section class="panel section-block">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">GỢI Ý THAY THẾ</p>
+                <h2>Sản phẩm có mức cảnh báo thấp hơn</h2>
+            </div>
+        </div>
+        <p class="muted alternative-note">Gợi ý dựa trên sản phẩm cùng loại/danh mục trong cơ sở dữ liệu nội bộ theo hồ sơ hiện tại (DB hiện chưa có cột giá để lọc theo phân khúc giá).</p>
+        <div class="product-card-grid">
+            @foreach (var alt in Model.SaferAlternatives)
+            {
+                <a class="product-card" asp-controller="PublicProducts" asp-action="Detail" asp-route-id="@alt.Product.MaSanPham">
+                    <div class="product-card-top">
+                        <span class="warning-pill @alt.WarningLevel.ToLowerInvariant()">@alt.WarningLevel</span>
+                        <span class="state-pill">@(alt.SameCategory ? "Cùng danh mục" : "Cùng loại")</span>
+                    </div>
+                    <h3>@alt.Product.TenSanPham</h3>
+                    <p class="muted">@(alt.Product.ThuongHieu ?? "Chưa rõ thương hiệu") · @(alt.Product.DanhMuc?.TenDanhMuc ?? "")</p>
+                    <small class="product-barcode">@alt.Summary</small>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    @if (Model.Mode == "barcode")
+    {
+        <script src="~/js/barcode-scanner.js" asp-append-version="true"></script>
+    }
+}

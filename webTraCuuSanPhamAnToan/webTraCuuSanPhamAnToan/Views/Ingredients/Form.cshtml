@@ -1,0 +1,21 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.IngredientViewModel
+@{
+    var editing = Model.Id.HasValue;
+    ViewData["Title"] = editing ? "Sửa thành phần" : "Thêm thành phần";
+}
+<section class="panel form-panel">
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>Tên thành phần<span asp-validation-for="Name" class="field-error"></span><input asp-for="Name" /></label>
+            <label>Tên khoa học / INCI<input asp-for="ScientificName" /></label>
+            <label>Nhóm thành phần<input asp-for="Group" /></label>
+            <label>Áp dụng cho loại sản phẩm<input asp-for="ApplicableProductTypes" placeholder="THUC_PHAM, MY_PHAM" /></label>
+            <label class="full-span">Tên gọi khác (mỗi dòng một tên)<textarea asp-for="Aliases" rows="4"></textarea></label>
+            <label>Dị ứng liên quan<select asp-for="SelectedAllergies" asp-items="Model.AllergyOptions" size="5" multiple></select></label>
+            <label>Công dụng<textarea asp-for="Benefits" rows="5"></textarea></label>
+            <label class="full-span">Mô tả<textarea asp-for="Description" rows="3"></textarea></label>
+        </div>
+        <div class="form-actions"><a class="button button-secondary" asp-action="Index">Hủy</a><button class="button button-primary" type="submit">Lưu thành phần</button></div>
+    </form>
+</section>

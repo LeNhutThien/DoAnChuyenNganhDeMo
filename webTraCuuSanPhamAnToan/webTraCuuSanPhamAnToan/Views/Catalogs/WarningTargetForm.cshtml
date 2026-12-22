@@ -1,0 +1,15 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.WarningTargetFormViewModel
+@{
+    var editing = Model.Id.HasValue;
+    ViewData["Title"] = editing ? "Sửa đối tượng cảnh báo" : "Thêm đối tượng cảnh báo";
+}
+<section class="panel form-panel">
+    <form asp-action="@(editing ? "EditWarningTarget" : "CreateWarningTarget")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <label>Mã định danh<input asp-for="Code" /><span asp-validation-for="Code" class="field-error"></span></label>
+        <label>Tên hiển thị<input asp-for="Name" /><span asp-validation-for="Name" class="field-error"></span></label>
+        <label>Nhóm<select asp-for="Type"><option>HEALTH</option><option>SKIN</option><option>OTHER</option></select></label>
+        <label>Mô tả<textarea asp-for="Description" rows="3"></textarea></label>
+        <div class="form-actions"><a class="button button-secondary" asp-action="Index">Hủy</a><button class="button button-primary">Lưu</button></div>
+    </form>
+</section>

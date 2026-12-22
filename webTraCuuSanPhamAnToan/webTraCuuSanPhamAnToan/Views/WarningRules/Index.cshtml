@@ -1,0 +1,16 @@
+@model IReadOnlyList<webTraCuuSanPhamAnToan.Models.Entities.QuyTacCanhBao>
+@{
+    ViewData["Title"] = "Quy tắc cảnh báo";
+    var ingredients = (IReadOnlyDictionary<long, string>)ViewBag.Ingredients;
+    var types = (IReadOnlyDictionary<long, string>)ViewBag.Types;
+}
+<section class="panel">
+    <div class="section-heading"><div><p class="eyebrow">AN TOÀN THÀNH PHẦN</p><h2>Quy tắc cảnh báo</h2></div><a class="button button-primary" asp-action="Create">Thêm quy tắc</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Thành phần</th><th>Loại sản phẩm</th><th>Mức độ</th><th>Điều kiện / nguồn</th><th></th></tr></thead><tbody>
+    @foreach (var rule in Model)
+    {
+        <tr><td>@(ingredients.TryGetValue(rule.MaThanhPhan, out var ingredientName) ? ingredientName : $"#{rule.MaThanhPhan}")</td><td>@(rule.MaLoai.HasValue && types.TryGetValue(rule.MaLoai.Value, out var typeName) ? typeName : "Tất cả")</td><td><span class="warning-pill @rule.MucCanhBao.ToLowerInvariant()">@rule.MucCanhBao</span></td><td>@rule.DieuKienCanhBao<small class="table-subtext">@rule.NguonThamKhao</small></td><td class="actions"><a asp-action="Edit" asp-route-id="@rule.MaQuyTac">Sửa</a>@if (User.IsInRole("ADMIN")) { <form asp-action="Delete" asp-route-id="@rule.MaQuyTac" method="post" onsubmit="return confirm('Xóa quy tắc này?')"><button class="link-button danger-text">Xóa</button></form> }</td></tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="5" class="empty-state">Chưa có quy tắc cảnh báo.</td></tr> }
+    </tbody></table></div>
+</section>

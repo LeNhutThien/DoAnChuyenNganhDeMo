@@ -1,0 +1,34 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+<section class="welcome-card">
+    <div class="welcome-copy">
+        <p class="eyebrow">NỀN TẢNG QUẢN TRỊ</p>
+        <h2>Chào mừng đến với Ingredient Checker</h2>
+        <p>Theo dõi sản phẩm, thành phần, cảnh báo an toàn và đóng góp từ người dùng.</p>
+    </div>
+    <div class="welcome-art" aria-hidden="true"><div class="art-circle"></div><div class="art-card"><span class="art-check">✓</span><span><i></i><i></i><i></i></span></div><div class="art-leaf">✳</div></div>
+</section>
+<section class="section-block">
+    <div class="section-heading"><div><p class="eyebrow">TÌNH HÌNH HỆ THỐNG</p><h2>Tổng quan dữ liệu</h2></div><span class="data-badge"><span class="status-dot"></span>Dữ liệu trực tiếp</span></div>
+    <div class="metric-grid">
+        <article class="metric-card"><div class="metric-top">Sản phẩm<span class="metric-icon purple">◈</span></div><p class="metric-value">@Model.ProductCount</p><p class="metric-note">Tổng sản phẩm trong hệ thống</p></article>
+        <article class="metric-card"><div class="metric-top">Thành phần<span class="metric-icon green">✳</span></div><p class="metric-value">@Model.IngredientCount</p><p class="metric-note">Thành phần đã được phân loại</p></article>
+        <article class="metric-card"><div class="metric-top">Chờ duyệt<span class="metric-icon orange">◷</span></div><p class="metric-value">@Model.PendingContributionCount</p><p class="metric-note">Đóng góp cần xem xét</p></article>
+        <article class="metric-card"><div class="metric-top">Lượt quét<span class="metric-icon blue">⌁</span></div><p class="metric-value">@Model.ScanCount</p><p class="metric-note">Lịch sử phân tích</p></article>
+    </div>
+</section>
+<section class="section-block panel">
+    <div class="section-heading"><div><p class="eyebrow">CẢNH BÁO</p><h2>Thành phần được cảnh báo nhiều</h2></div></div>
+    @if (Model.TopWarnings.Count == 0)
+    {
+        <p class="muted">Chưa có dữ liệu cảnh báo để thống kê.</p>
+    }
+    else
+    {
+        <div class="table-wrap"><table><thead><tr><th>Thành phần</th><th>Số lượt cảnh báo</th></tr></thead><tbody>
+        @foreach (var warning in Model.TopWarnings) { <tr><td>@warning.IngredientName</td><td>@warning.Count</td></tr> }
+        </tbody></table></div>
+    }
+</section>

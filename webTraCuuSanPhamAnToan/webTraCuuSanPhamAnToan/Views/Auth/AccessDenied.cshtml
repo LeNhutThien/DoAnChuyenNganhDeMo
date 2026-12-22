@@ -1,0 +1,29 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Không có quyền truy cập";
+    var isStaff = User.IsInRole("ADMIN") || User.IsInRole("EXPERT");
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>403 - Ingredient Checker</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-page">
+    <main class="login-card">
+        <p class="eyebrow">403 / ACCESS DENIED</p>
+        <h1>Không có quyền truy cập</h1>
+        <p class="muted">Tài khoản của bạn không được phép truy cập khu vực hoặc thao tác này.</p>
+        @if (isStaff)
+        {
+            <a class="button button-primary" asp-controller="@(User.IsInRole("ADMIN") ? "Dashboard" : "Products")" asp-action="Index">Quay lại trang quản trị</a>
+        }
+        else
+        {
+            <a class="button button-primary" asp-controller="Home" asp-action="Index">Quay lại trang chủ</a>
+        }
+    </main>
+</body>
+</html>

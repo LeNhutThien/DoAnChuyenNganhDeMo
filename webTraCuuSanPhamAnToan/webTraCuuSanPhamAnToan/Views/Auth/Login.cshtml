@@ -1,0 +1,38 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.LoginViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Đăng nhập";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đăng nhập - Ingredient Checker</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-page">
+    <main class="login-card">
+        <a asp-controller="Home" asp-action="Index" class="brand-mark">IC</a>
+        <p class="eyebrow">INGREDIENT CHECKER</p>
+        <h1>Đăng nhập</h1>
+        <p class="muted">Tra cứu thành phần cá nhân hóa hoặc truy cập trang quản trị.</p>
+        <form asp-controller="Auth" asp-action="Login" method="post">
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+            <input asp-for="ReturnUrl" type="hidden" />
+            <label asp-for="Email">Email</label>
+            <input asp-for="Email" autocomplete="username" />
+            <span asp-validation-for="Email" class="field-error"></span>
+            <label asp-for="Password">Mật khẩu</label>
+            <input asp-for="Password" autocomplete="current-password" />
+            <span asp-validation-for="Password" class="field-error"></span>
+            <label class="remember-row"><input asp-for="RememberMe" /> Ghi nhớ đăng nhập</label>
+            <button type="submit" class="button button-primary full-width">Đăng nhập</button>
+        </form>
+        <div class="auth-links">
+            <span>Chưa có tài khoản? <a asp-controller="Auth" asp-action="Register">Đăng ký ngay</a></span>
+            <a asp-controller="Home" asp-action="Index">← Quay lại trang chủ</a>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+@model IReadOnlyList<webTraCuuSanPhamAnToan.Models.Entities.DongGopSanPham>
+@{
+    ViewData["Title"] = "Duyệt đóng góp";
+    var accounts = (IReadOnlyDictionary<long, string>)ViewBag.Accounts;
+}
+<section class="panel">
+    <div class="section-heading"><div><p class="eyebrow">KIỂM DUYỆT DỮ LIỆU</p><h2>Đóng góp chờ duyệt</h2></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Mã vạch</th><th>Người gửi</th><th>Ngày gửi</th><th></th></tr></thead><tbody>
+    @foreach (var item in Model) { <tr><td>@item.TenSanPham</td><td>@(item.MaVach ?? "—")</td><td>@(accounts.TryGetValue(item.MaTaiKhoan, out var name) ? name : $"#{item.MaTaiKhoan}")</td><td>@item.NgayGui.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td><a asp-action="Review" asp-route-id="@item.MaDongGop">Xem và xử lý</a></td></tr> }
+    @if (Model.Count == 0) { <tr><td colspan="5" class="empty-state">Không có đóng góp đang chờ duyệt.</td></tr> }
+    </tbody></table></div>
+</section>

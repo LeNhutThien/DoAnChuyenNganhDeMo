@@ -1,0 +1,47 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.RegisterViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Đăng ký tài khoản";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đăng ký - Ingredient Checker</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-page">
+    <main class="login-card">
+        <a asp-controller="Home" asp-action="Index" class="brand-mark">IC</a>
+        <p class="eyebrow">INGREDIENT CHECKER</p>
+        <h1>Tạo tài khoản</h1>
+        <p class="muted">Lưu hồ sơ dị ứng, lịch sử quét và sản phẩm yêu thích của bạn.</p>
+        <form asp-controller="Auth" asp-action="Register" method="post">
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+            <label asp-for="FullName">Họ và tên</label>
+            <input asp-for="FullName" autocomplete="name" />
+            <span asp-validation-for="FullName" class="field-error"></span>
+            <label asp-for="Email">Email</label>
+            <input asp-for="Email" type="email" autocomplete="email" />
+            <span asp-validation-for="Email" class="field-error"></span>
+            <label asp-for="PhoneNumber">Số điện thoại (không bắt buộc)</label>
+            <input asp-for="PhoneNumber" type="tel" autocomplete="tel" />
+            <span asp-validation-for="PhoneNumber" class="field-error"></span>
+            <label asp-for="Password">Mật khẩu</label>
+            <input asp-for="Password" type="password" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="field-error"></span>
+            <label asp-for="ConfirmPassword">Xác nhận mật khẩu</label>
+            <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+            <div style="margin-top: 18px;">
+                <button type="submit" class="button button-primary full-width">Đăng ký</button>
+            </div>
+        </form>
+        <div class="auth-links">
+            <span>Đã có tài khoản? <a asp-controller="Auth" asp-action="Login">Đăng nhập</a></span>
+            <a asp-controller="Home" asp-action="Index">← Quay lại trang chủ</a>
+        </div>
+    </main>
+</body>
+</html>

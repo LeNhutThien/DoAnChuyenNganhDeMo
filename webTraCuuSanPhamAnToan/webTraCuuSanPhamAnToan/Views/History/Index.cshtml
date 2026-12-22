@@ -1,0 +1,67 @@
+@model IReadOnlyList<webTraCuuSanPhamAnToan.Models.ViewModels.ScanHistoryItemViewModel>
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "Lịch sử quét";
+}
+
+<section class="panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">CÁ NHÂN (FR07)</p>
+            <h2>Lịch sử quét &amp; phân tích</h2>
+        </div>
+        <div class="actions">
+            <a class="button button-small button-primary" asp-controller="UserAnalysis" asp-action="Index">+ Phân tích mới</a>
+            @if (Model.Count > 0)
+            {
+                <form asp-action="ClearAll" method="post" onsubmit="return confirm('Xóa toàn bộ lịch sử quét cá nhân?');">
+                    <button type="submit" class="button button-small button-danger">Xóa tất cả</button>
+                </form>
+            }
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-box">
+            <p class="empty-state">Bạn chưa có lượt quét hoặc phân tích nào.</p>
+            <a class="button button-small button-primary" asp-controller="UserAnalysis" asp-action="Index">Bắt đầu tra cứu ngay</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Sản phẩm / nội dung</th><th>Loại</th><th>Thời gian</th><th>Mức cảnh báo</th><th>Độ đầy đủ</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var label = !string.IsNullOrWhiteSpace(item.ProductName)
+                            ? item.ProductName
+                            : string.IsNullOrWhiteSpace(item.ScanValue)
+                                ? "Phân tích bảng thành phần"
+                                : item.ScanValue.Length > 70 ? item.ScanValue[..70] + "..." : item.ScanValue;
+                        <tr>
+                            <td>
+                                <strong>@label</strong>
+                                <small class="table-subtext">@item.TotalIngredients thành phần (@item.UnknownIngredients chưa xác định)</small>
+                            </td>
+                            <td><span class="state-pill">@item.ScanType</span></td>
+                            <td>@item.ScannedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><span class="warning-pill @item.WarningLevel.ToLowerInvariant()">@item.WarningLevel</span></td>
+                            <td><span class="state-pill">@item.DataCompleteness</span></td>
+                            <td>
+                                <div class="actions">
+                                    <a asp-action="Detail" asp-route-id="@item.HistoryId">Xem</a>
+                                    <form asp-action="Delete" asp-route-id="@item.HistoryId" method="post" onsubmit="return confirm('Xóa mục lịch sử này?');">
+                                        <button type="submit" class="link-button danger-text">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

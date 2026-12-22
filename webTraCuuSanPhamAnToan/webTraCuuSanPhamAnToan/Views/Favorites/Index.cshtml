@@ -1,0 +1,52 @@
+@model IReadOnlyList<webTraCuuSanPhamAnToan.Models.Entities.SanPham>
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "Sản phẩm yêu thích";
+}
+
+<section class="panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">CÁ NHÂN (FR07)</p>
+            <h2>Sản phẩm yêu thích</h2>
+        </div>
+        <a class="button button-small button-secondary" asp-controller="PublicProducts" asp-action="Index">Tìm thêm sản phẩm</a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-box">
+            <p class="empty-state">Bạn chưa lưu sản phẩm yêu thích nào.</p>
+            <a class="button button-small button-primary" asp-controller="PublicProducts" asp-action="Index">Khám phá sản phẩm</a>
+        </div>
+    }
+    else
+    {
+        <div class="product-card-grid">
+            @foreach (var product in Model)
+            {
+                var typeLabel = product.LoaiSanPham?.TenLoai == "THUC_PHAM" ? "Thực phẩm" : product.LoaiSanPham?.TenLoai == "MY_PHAM" ? "Mỹ phẩm" : product.LoaiSanPham?.TenLoai;
+                <div class="product-card">
+                    <div class="product-card-top">
+                        <span class="state-pill">@typeLabel</span>
+                        @if (product.TrangThaiXacMinh == "DA_XAC_MINH")
+                        {
+                            <span class="state-pill active">Đã xác minh</span>
+                        }
+                    </div>
+                    <h3><a asp-controller="PublicProducts" asp-action="Detail" asp-route-id="@product.MaSanPham">@product.TenSanPham</a></h3>
+                    <p class="muted">@(product.ThuongHieu ?? "Chưa rõ thương hiệu") · @(product.DanhMuc?.TenDanhMuc ?? "")</p>
+                    <small class="product-barcode">Mã vạch: @(product.MaVach ?? "Không có")</small>
+                    <div class="product-card-actions">
+                        <a class="button button-small button-primary" asp-controller="PublicProducts" asp-action="Detail" asp-route-id="@product.MaSanPham">Xem &amp; phân tích</a>
+                        <form asp-action="Toggle" method="post" class="no-margin">
+                            <input type="hidden" name="productId" value="@product.MaSanPham" />
+                            <input type="hidden" name="returnUrl" value="/favorites" />
+                            <button type="submit" class="button button-small button-danger">Bỏ lưu</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>

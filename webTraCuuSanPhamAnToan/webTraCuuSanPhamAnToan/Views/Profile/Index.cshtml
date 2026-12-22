@@ -1,0 +1,207 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.UserProfileViewModel
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "Hồ sơ cá nhân & dị ứng";
+    var healthGroups = Model.WatchGroups.Where(x => x.Type == "HEALTH").ToList();
+    var skinGroups = Model.WatchGroups.Where(x => x.Type == "SKIN").ToList();
+    var otherGroups = Model.WatchGroups.Where(x => x.Type != "HEALTH" && x.Type != "SKIN").ToList();
+}
+
+<section class="panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">TÀI KHOẢN · @Model.Role</p>
+            <h2>Hồ sơ cá nhân</h2>
+        </div>
+        <span class="state-pill">@Model.Email</span>
+    </div>
+    <p class="muted" style="margin:0 0 14px;">Thông tin sức khỏe và dị ứng chỉ được dùng để cá nhân hóa cảnh báo thành phần theo dữ liệu bạn tự khai báo.</p>
+
+    <form asp-action="UpdateProfile" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>Họ và tên *
+                <input asp-for="FullName" required />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </label>
+            <label>Số điện thoại
+                <input asp-for="PhoneNumber" type="tel" />
+            </label>
+            <label>Ngày sinh
+                <input asp-for="DateOfBirth" type="date" />
+            </label>
+            <label>Giới tính
+                <select asp-for="Gender">
+                    <option value="">Chưa chọn</option>
+                    <option value="NAM">Nam</option>
+                    <option value="NU">Nữ</option>
+                    <option value="KHAC">Khác</option>
+                </select>
+            </label>
+            <label>Loại da
+                <select asp-for="SkinType">
+                    <option value="">Chưa chọn</option>
+                    <option value="DA_THUONG">Da thường</option>
+                    <option value="DA_DAU">Da dầu</option>
+                    <option value="DA_KHO">Da khô</option>
+                    <option value="DA_HON_HOP">Da hỗn hợp</option>
+                    <option value="DA_NHAY_CAM">Da nhạy cảm</option>
+                </select>
+            </label>
+            <label class="full-span">Ghi chú sức khỏe
+                <textarea asp-for="Note" rows="2" placeholder="Ví dụ: cần hạn chế đường tinh luyện, tránh hương liệu mạnh..."></textarea>
+            </label>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="button button-primary">Lưu thông tin hồ sơ</button>
+        </div>
+    </form>
+</section>
+
+<div class="two-col-grid section-block">
+    <section class="panel" style="margin-top:0;">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">CẢNH BÁO ĐỎ (FR02.01)</p>
+                <h2>Dị ứng đã khai báo</h2>
+            </div>
+        </div>
+
+        <form asp-action="AddAllergy" method="post" class="stack-form">
+            <div class="form-grid">
+                <label>Chọn nhóm dị ứng
+                    <select name="allergyId" asp-items="Model.AvailableAllergies" required>
+                        <option value="">-- Chọn chất dị ứng --</option>
+                    </select>
+                </label>
+                <label>Mức độ
+                    <select name="severity">
+                        <option value="NHE">Nhẹ</option>
+                        <option value="TRUNG_BINH" selected>Trung bình</option>
+                        <option value="NGHIEM_TRONG">Nghiêm trọng</option>
+                    </select>
+                </label>
+                <label class="full-span">Ghi chú thêm
+                    <input name="note" placeholder="Ví dụ: phản ứng ngứa hoặc nổi mẩn..." />
+                </label>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="button button-primary button-small">+ Thêm / cập nhật dị ứng</button>
+            </div>
+        </form>
+
+        @if (Model.SelectedAllergies.Count == 0)
+        {
+            <p class="empty-state" style="margin-top:16px;">Bạn chưa khai báo chất dị ứng nào.</p>
+        }
+        else
+        {
+            <div class="table-wrap" style="margin-top:14px;">
+                <table>
+                    <thead><tr><th>Chất dị ứng</th><th>Mức độ</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var item in Model.SelectedAllergies)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@item.Name</strong>
+                                    @if (!string.IsNullOrWhiteSpace(item.Note))
+                                    {
+                                        <small class="table-subtext">@item.Note</small>
+                                    }
+                                </td>
+                                <td><span class="warning-pill red">@(item.Severity ?? "TRUNG_BINH")</span></td>
+                                <td style="text-align:right;">
+                                    <form asp-action="RemoveAllergy" asp-route-allergyId="@item.AllergyId" method="post" class="no-margin">
+                                        <button type="submit" class="link-button danger-text">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel" style="margin-top:0;">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">CÁ NHÂN HÓA (FR02.05)</p>
+                <h2>Nhóm đối tượng cần chú ý</h2>
+            </div>
+        </div>
+
+        <form asp-action="UpdateWatchGroups" method="post">
+            @if (healthGroups.Count > 0)
+            {
+                <h3 class="subheading" style="margin-top:6px;">Sức khỏe</h3>
+                <div class="checkbox-list">
+                    @foreach (var g in healthGroups)
+                    {
+                        <label class="checkbox-card">
+                            <input type="checkbox" name="targetIds" value="@g.TargetId" checked="@g.IsSelected" />
+                            <span><strong>@g.Name</strong><small>@(g.Description ?? g.Code)</small></span>
+                        </label>
+                    }
+                </div>
+            }
+            @if (skinGroups.Count > 0)
+            {
+                <h3 class="subheading">Làn da</h3>
+                <div class="checkbox-list">
+                    @foreach (var g in skinGroups)
+                    {
+                        <label class="checkbox-card">
+                            <input type="checkbox" name="targetIds" value="@g.TargetId" checked="@g.IsSelected" />
+                            <span><strong>@g.Name</strong><small>@(g.Description ?? g.Code)</small></span>
+                        </label>
+                    }
+                </div>
+            }
+            @if (otherGroups.Count > 0)
+            {
+                <h3 class="subheading">Khác</h3>
+                <div class="checkbox-list">
+                    @foreach (var g in otherGroups)
+                    {
+                        <label class="checkbox-card">
+                            <input type="checkbox" name="targetIds" value="@g.TargetId" checked="@g.IsSelected" />
+                            <span><strong>@g.Name</strong><small>@(g.Description ?? g.Code)</small></span>
+                        </label>
+                    }
+                </div>
+            }
+            <div class="form-actions">
+                <button type="submit" class="button button-primary button-small">Lưu nhóm cần chú ý</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<div class="two-col-grid section-block">
+    <section class="panel" style="margin-top:0;">
+        <p class="eyebrow">BẢO MẬT (FR01.04)</p>
+        <h2>Đổi mật khẩu</h2>
+        <form asp-action="ChangePassword" method="post" class="stack-form">
+            <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required /></label>
+            <label>Mật khẩu mới (tối thiểu 6 ký tự)<input name="newPassword" type="password" autocomplete="new-password" minlength="6" required /></label>
+            <label>Xác nhận mật khẩu mới<input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" required /></label>
+            <div class="form-actions">
+                <button type="submit" class="button button-secondary">Cập nhật mật khẩu</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel danger-panel" style="margin-top:0;">
+        <p class="eyebrow" style="color:#b94141;">RIÊNG TƯ (FR02.06)</p>
+        <h2>Xóa tài khoản &amp; dữ liệu cá nhân</h2>
+        <p class="muted" style="margin:8px 0 12px;">Thao tác này sẽ xóa hồ sơ, dị ứng, lịch sử quét, yêu thích và vô hiệu hóa/xóa tài khoản của bạn. Không thể hoàn tác.</p>
+        <form asp-action="DeleteAccount" method="post" onsubmit="return confirm('Bạn chắc chắn muốn xóa toàn bộ dữ liệu cá nhân và tài khoản?');">
+            <label>Nhập mật khẩu hiện tại để xác nhận<input name="confirmPassword" type="password" required /></label>
+            <div class="form-actions">
+                <button type="submit" class="button button-danger">Xóa tài khoản &amp; dữ liệu</button>
+            </div>
+        </form>
+    </section>
+</div>

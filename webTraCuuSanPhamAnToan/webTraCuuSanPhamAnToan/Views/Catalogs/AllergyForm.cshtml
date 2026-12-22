@@ -1,0 +1,13 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.AllergyFormViewModel
+@{
+    var editing = Model.Id.HasValue;
+    ViewData["Title"] = editing ? "Sửa dị ứng" : "Thêm dị ứng";
+}
+<section class="panel form-panel">
+    <form asp-action="@(editing ? "EditAllergy" : "CreateAllergy")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <label>Tên dị ứng<input asp-for="Name" /><span asp-validation-for="Name" class="field-error"></span></label>
+        <label>Mô tả<textarea asp-for="Description" rows="3"></textarea></label>
+        <div class="form-actions"><a class="button button-secondary" asp-action="Index">Hủy</a><button class="button button-primary">Lưu</button></div>
+    </form>
+</section>

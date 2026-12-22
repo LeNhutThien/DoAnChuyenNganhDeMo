@@ -1,0 +1,27 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.AnalysisTestViewModel
+@{
+    ViewData["Title"] = "Test phân tích";
+}
+<section class="panel form-panel">
+    <p class="eyebrow">KIỂM THỬ NỘI BỘ</p>
+    <h2>Phân tích bảng thành phần</h2>
+    <p class="muted">Tách thành phần theo dấu phẩy, chấm phẩy, xuống dòng hoặc dấu |; đối chiếu EXACT/FUZZY với từ điển hiện tại.</p>
+    <form asp-action="Index" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <label>Loại sản phẩm<select asp-for="ProductTypeId" asp-items="Model.ProductTypes"><option value="">Chọn loại</option></select></label>
+        <label>Bảng thành phần<textarea asp-for="IngredientText" rows="7" placeholder="Aqua, Glycerin, Fragrance"></textarea></label>
+        <button class="button button-primary" type="submit">Phân tích</button>
+    </form>
+</section>
+@if (Model.Result is not null)
+{
+    <section class="panel section-block">
+        <div class="section-heading"><div><p class="eyebrow">KẾT QUẢ</p><h2>Mức cảnh báo: <span class="warning-pill @Model.Result.WarningLevel.ToLowerInvariant()">@Model.Result.WarningLevel</span></h2></div><span class="state-pill">@Model.Result.DataCompleteness</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Đầu vào</th><th>Khớp với</th><th>Phương thức</th><th>Cảnh báo</th></tr></thead><tbody>
+        @foreach (var item in Model.Result.Ingredients) { <tr><td>@item.Input</td><td>@(item.CanonicalName ?? "Chưa nhận diện")</td><td>@item.MatchType</td><td>@item.WarningLevel</td></tr> }
+        </tbody></table></div>
+        <h3 class="subheading">Cảnh báo chéo / có thể chứa</h3>
+        @if (Model.Result.CrossWarnings.Count == 0) { <p class="muted">Không phát hiện cụm cảnh báo chéo trong nội dung đã nhập.</p> }
+        else { <ul>@foreach (var warning in Model.Result.CrossWarnings) { <li>@warning</li> }</ul> }
+    </section>
+}

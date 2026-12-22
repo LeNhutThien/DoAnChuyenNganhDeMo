@@ -1,0 +1,81 @@
+@model webTraCuuSanPhamAnToan.Models.ViewModels.ScanHistoryDetailViewModel
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "Chi tiết lịch sử quét";
+}
+
+<section class="panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">LỊCH SỬ #@Model.History.MaLichSu · @Model.History.LoaiQuet</p>
+            <h2>@(Model.Product?.TenSanPham ?? "Phân tích bảng thành phần")</h2>
+        </div>
+        <div class="actions">
+            @if (Model.Result is not null)
+            {
+                <span class="warning-pill @Model.Result.MucTongQuan.ToLowerInvariant()">@Model.Result.MucTongQuan</span>
+                <span class="state-pill">@Model.Result.DoDayDu</span>
+            }
+        </div>
+    </div>
+
+    <div class="detail-meta-grid">
+        <div><span class="meta-label">Thời gian quét</span><strong>@Model.History.NgayQuet.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</strong></div>
+        <div><span class="meta-label">Tổng thành phần</span><strong>@(Model.Result?.TongSoThanhPhan ?? 0)</strong></div>
+        <div><span class="meta-label">Chưa nhận diện</span><strong>@(Model.Result?.SoThanhPhanChuaBiet ?? 0)</strong></div>
+        @if (Model.Product is not null)
+        {
+            <div><span class="meta-label">Sản phẩm</span><a asp-controller="PublicProducts" asp-action="Detail" asp-route-id="@Model.Product.MaSanPham"><strong>Xem chi tiết →</strong></a></div>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.History.GiaTriQuet))
+    {
+        <h3 class="subheading">Nội dung / mã đã quét</h3>
+        <div class="raw-ingredients-box">@Model.History.GiaTriQuet</div>
+    }
+
+    @if (Model.Result?.KetLuan is not null)
+    {
+        <h3 class="subheading">Kết luận tại thời điểm phân tích</h3>
+        <p class="recommendation-text">@Model.Result.KetLuan</p>
+    }
+
+    <h3 class="subheading">Chi tiết cảnh báo đã lưu (@Model.Warnings.Count)</h3>
+    @if (Model.Warnings.Count == 0)
+    {
+        <p class="muted">Không ghi nhận cảnh báo nào tại thời điểm phân tích.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Thành phần / nội dung</th><th>Loại cảnh báo</th><th>Mức độ</th><th>Lý do</th></tr></thead>
+                <tbody>
+                    @foreach (var w in Model.Warnings)
+                    {
+                        <tr>
+                            <td><strong>@w.TenNhanDien</strong></td>
+                            <td><span class="state-pill">@w.LoaiCanhBao</span></td>
+                            <td><span class="warning-pill @w.MucCanhBao.ToLowerInvariant()">@w.MucCanhBao</span></td>
+                            <td>
+                                @(w.LyDo ?? "—")
+                                @if (!string.IsNullOrWhiteSpace(w.NguonCanhBao))
+                                {
+                                    <small class="table-subtext">Nguồn: @w.NguonCanhBao</small>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="form-actions">
+        <a class="button button-secondary" asp-action="Index">← Quay lại lịch sử</a>
+        <form asp-action="Delete" asp-route-id="@Model.History.MaLichSu" method="post" onsubmit="return confirm('Xóa mục lịch sử này?');">
+            <button type="submit" class="button button-danger">Xóa mục này</button>
+        </form>
+    </div>
+</section>
