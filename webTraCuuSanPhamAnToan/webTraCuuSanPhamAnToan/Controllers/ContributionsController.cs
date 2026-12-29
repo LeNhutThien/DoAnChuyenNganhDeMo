@@ -124,7 +124,14 @@ public sealed class ContributionsController(AppDbContext db, IWebHostEnvironment
         if (!filePath.StartsWith(uploadRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             return BadRequest("Đường dẫn ảnh không hợp lệ.");
         if (!System.IO.File.Exists(filePath)) return NotFound();
-        return PhysicalFile(filePath, "application/octet-stream");
+        var contentType = Path.GetExtension(filePath).ToLowerInvariant() switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "application/octet-stream"
+        };
+        return PhysicalFile(filePath, contentType);
     }
 
     private async Task<ContributionReviewViewModel> Prepare(ContributionReviewViewModel model, CancellationToken cancellationToken)

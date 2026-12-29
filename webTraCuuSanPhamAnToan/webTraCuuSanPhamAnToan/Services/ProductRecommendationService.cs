@@ -48,6 +48,7 @@ public sealed class ProductRecommendationService(AppDbContext db, AnalysisServic
             .GroupBy(x => x.MaSanPham)
             .ToDictionaryAsync(g => g.Key, g => string.Join(", ", g.Select(x => x.ThanhPhan!.TenThanhPhan)), cancellationToken);
 
+        var snapshot = await analysisService.LoadSnapshotAsync(productTypeId, userId, cancellationToken);
         var evaluated = new List<SaferAlternativeProduct>();
         foreach (var item in candidates)
         {
@@ -56,7 +57,7 @@ public sealed class ProductRecommendationService(AppDbContext db, AnalysisServic
                 : structuredMap.GetValueOrDefault(item.MaSanPham, "");
             if (string.IsNullOrWhiteSpace(text)) continue;
 
-            var analysis = await analysisService.AnalyzeDetailedAsync(text, item.MaLoai, userId, cancellationToken);
+            var analysis = analysisService.AnalyzeDetailed(text, snapshot);
             var itemRank = Rank(analysis.WarningLevel);
 
             var isSafer = currentWarningLevel == "UNKNOWN"

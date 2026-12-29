@@ -106,6 +106,11 @@ public sealed class UserAnalysisController(
                     // UPCitemdb or Open Facts record without ingredient text
                     model.LookupMessage = $"Đã nhận diện sản phẩm từ {external.Product.SourceName}, nhưng nguồn này chưa có bảng thành phần để phân tích cảnh báo. Bạn có thể chuyển sang tab Phân tích bảng thành phần (OCR / Nhập tay) hoặc gửi đóng góp.";
                 }
+                else
+                {
+                    model.NeedsProductTypeSelection = true;
+                    model.LookupMessage = $"Đã tìm thấy sản phẩm \"{external.Product.ProductName}\" từ {external.Product.SourceName}, nhưng chưa xác định được loại sản phẩm (Thực phẩm hoặc Mỹ phẩm). Vui lòng chọn loại sản phẩm ở ô bên dưới rồi nhấn \"Tra cứu & phân tích\" lại.";
+                }
 
                 return View("~/Views/UserAnalysis/Index.cshtml", model);
             }

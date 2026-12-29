@@ -118,7 +118,7 @@ public sealed class IngredientsController(AppDbContext db) : WebBaseController
     private async Task SaveRelatedData(long ingredientId, IngredientViewModel model, CancellationToken cancellationToken)
     {
         var aliases = await db.TenGoiKhacs.Where(x => x.MaThanhPhan == ingredientId).ToListAsync(cancellationToken);
-        var desiredAliases = model.Aliases.Split(new[] { '\r', '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var desiredAliases = (model.Aliases ?? "").Split(new[] { '\r', '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .GroupBy(IngredientNormalizer.Normalize).Select(group => group.First()).ToList();
         var desiredNormalizedAliases = desiredAliases.Select(IngredientNormalizer.Normalize).ToHashSet(StringComparer.Ordinal);
         db.TenGoiKhacs.RemoveRange(aliases.Where(x => !desiredNormalizedAliases.Contains(x.TenChuanHoa)));

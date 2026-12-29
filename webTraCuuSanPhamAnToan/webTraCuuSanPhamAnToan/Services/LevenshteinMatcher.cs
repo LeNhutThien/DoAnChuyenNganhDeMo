@@ -2,8 +2,10 @@ namespace webTraCuuSanPhamAnToan.Services;
 
 public static class LevenshteinMatcher
 {
-    public static int Distance(string left, string right)
+    public static int Distance(string left, string right, int maxDistance = int.MaxValue)
     {
+        var lengthDiff = Math.Abs(left.Length - right.Length);
+        if (lengthDiff > maxDistance) return lengthDiff;
         if (left.Length == 0) return right.Length;
         if (right.Length == 0) return left.Length;
 

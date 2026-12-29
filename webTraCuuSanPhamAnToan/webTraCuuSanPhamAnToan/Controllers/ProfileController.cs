@@ -63,7 +63,9 @@ public sealed class ProfileController(AppDbContext db) : WebBaseController
 
         await db.SaveChangesAsync(cancellationToken);
 
-        // Refresh name claim in session cookie
+        // Refresh name claim in session cookie while preserving IsPersistent
+        var authResult = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        var isPersistent = authResult.Properties?.IsPersistent ?? false;
         var roleName = User.FindFirstValue(ClaimTypes.Role) ?? "USER";
         var claims = new List<Claim>
         {
@@ -75,7 +77,7 @@ public sealed class ProfileController(AppDbContext db) : WebBaseController
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)),
-            new AuthenticationProperties { AllowRefresh = true });
+            new AuthenticationProperties { IsPersistent = isPersistent, AllowRefresh = true });
 
         TempData["Success"] = "Đã cập nhật hồ sơ cá nhân.";
         return RedirectToAction(nameof(Index));

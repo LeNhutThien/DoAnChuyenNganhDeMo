@@ -14,6 +14,7 @@ public sealed record DetailedIngredientMatch(
     string? CanonicalName,
     string MatchType,
     string WarningLevel,
+    string GeneralWarningLevel,
     IReadOnlyList<string> GeneralReasons,
     IReadOnlyList<string> PersonalReasons,
     IReadOnlyList<string> Sources);
@@ -45,20 +46,32 @@ public sealed class AnalysisService(AppDbContext db, OcrParserService parser)
             detailed.DataCompleteness);
     }
 
+    public sealed class AnalysisContextSnapshot
+    {
+        internal long ProductTypeId { get; init; }
+        internal string ProductTypeName { get; init; } = "UNKNOWN";
+        internal List<(long MaThanhPhan, string TenThanhPhan, string Norm, string NameNorm)> NormalizedIngredients { get; init; } = [];
+        internal List<(long MaThanhPhan, string Norm, string NameNorm)> NormalizedAliases { get; init; } = [];
+        internal List<QuyTacCanhBao> Rules { get; init; } = [];
+        internal Dictionary<long, HashSet<long>> RuleTargetLookup { get; init; } = [];
+        internal Dictionary<long, string> TargetNames { get; init; } = [];
+        internal List<(long AllergyId, string Name, string Normalized, string? Severity)> UserAllergies { get; init; } = [];
+        internal Dictionary<long, List<(string AllergyName, string? Severity)>> UserAllergyIngredientMap { get; init; } = [];
+        internal HashSet<long> UserTargetIds { get; init; } = [];
+    }
+
     public async Task<DetailedAnalysisResult> AnalyzeDetailedAsync(string? input, long productTypeId, long? userId, CancellationToken cancellationToken = default)
+    {
+        var snapshot = await LoadSnapshotAsync(productTypeId, userId, cancellationToken);
+        return AnalyzeDetailed(input, snapshot);
+    }
+
+    public async Task<AnalysisContextSnapshot> LoadSnapshotAsync(long productTypeId, long? userId, CancellationToken cancellationToken = default)
     {
         var productTypeName = await db.LoaiSanPhams.AsNoTracking()
             .Where(x => x.MaLoai == productTypeId)
             .Select(x => x.TenLoai)
             .FirstOrDefaultAsync(cancellationToken) ?? "UNKNOWN";
-
-        var crossWarnings = CrossWarningPattern.Matches(input ?? "")
-            .Select(match => match.Value.Trim())
-            .Where(x => x.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        var ingredientText = CrossWarningPattern.Replace(input ?? "", " ");
-        var terms = parser.ParseIngredients(ingredientText);
 
         var ingredients = await db.ThanhPhans.AsNoTracking()
             .Where(x => x.TrangThai == "HOAT_DONG")
@@ -118,6 +131,49 @@ public sealed class AnalysisService(AppDbContext db, OcrParserService parser)
                 .ToListAsync(cancellationToken)).ToHashSet();
         }
 
+        var normalizedIngredients = ingredients
+            .Select(x => (x.MaThanhPhan, x.TenThanhPhan, IngredientNormalizer.Normalize(x.TenChuanHoa ?? x.TenThanhPhan), IngredientNormalizer.Normalize(x.TenThanhPhan)))
+            .ToList();
+        var normalizedAliases = aliases
+            .Select(x => (x.MaThanhPhan, IngredientNormalizer.Normalize(x.TenChuanHoa ?? x.TenGoi), IngredientNormalizer.Normalize(x.TenGoi)))
+            .ToList();
+
+        return new AnalysisContextSnapshot
+        {
+            ProductTypeId = productTypeId,
+            ProductTypeName = productTypeName,
+            NormalizedIngredients = normalizedIngredients,
+            NormalizedAliases = normalizedAliases,
+            Rules = rules,
+            RuleTargetLookup = ruleTargetLookup,
+            TargetNames = targetNames,
+            UserAllergies = userAllergies,
+            UserAllergyIngredientMap = userAllergyIngredientMap,
+            UserTargetIds = userTargetIds
+        };
+    }
+
+    public DetailedAnalysisResult AnalyzeDetailed(string? input, AnalysisContextSnapshot snapshot)
+    {
+        var productTypeId = snapshot.ProductTypeId;
+        var productTypeName = snapshot.ProductTypeName;
+        var normalizedIngredients = snapshot.NormalizedIngredients;
+        var normalizedAliases = snapshot.NormalizedAliases;
+        var rules = snapshot.Rules;
+        var ruleTargetLookup = snapshot.RuleTargetLookup;
+        var targetNames = snapshot.TargetNames;
+        var userAllergies = snapshot.UserAllergies;
+        var userAllergyIngredientMap = snapshot.UserAllergyIngredientMap;
+        var userTargetIds = snapshot.UserTargetIds;
+
+        var crossWarnings = CrossWarningPattern.Matches(input ?? "")
+            .Select(match => match.Value.Trim())
+            .Where(x => x.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var ingredientText = CrossWarningPattern.Replace(input ?? "", " ");
+        var terms = parser.ParseIngredients(ingredientText);
+
         // Annotate cross-contamination notes matching user allergies without treating them as confirmed ingredients
         var personalWarnings = new List<string>();
         var generalWarnings = new List<string>();
@@ -136,28 +192,21 @@ public sealed class AnalysisService(AppDbContext db, OcrParserService parser)
             }
         }
 
-        var normalizedIngredients = ingredients
-            .Select(x => new { x.MaThanhPhan, x.TenThanhPhan, Norm = IngredientNormalizer.Normalize(x.TenChuanHoa ?? x.TenThanhPhan), NameNorm = IngredientNormalizer.Normalize(x.TenThanhPhan) })
-            .ToList();
-        var normalizedAliases = aliases
-            .Select(x => new { x.MaThanhPhan, Norm = IngredientNormalizer.Normalize(x.TenChuanHoa ?? x.TenGoi), NameNorm = IngredientNormalizer.Normalize(x.TenGoi) })
-            .ToList();
-
         var matches = new List<DetailedIngredientMatch>();
         foreach (var term in terms)
         {
             var normalized = IngredientNormalizer.Normalize(term);
             var exact = normalizedIngredients.FirstOrDefault(x => x.Norm == normalized || x.NameNorm == normalized);
-            if (exact is null)
+            if (exact == default)
             {
                 var alias = normalizedAliases.FirstOrDefault(x => x.Norm == normalized || x.NameNorm == normalized);
-                if (alias is not null)
+                if (alias != default)
                     exact = normalizedIngredients.FirstOrDefault(x => x.MaThanhPhan == alias.MaThanhPhan);
             }
 
             string matchType;
             var matched = exact;
-            if (matched is not null)
+            if (matched != default)
             {
                 matchType = "EXACT";
             }
@@ -165,7 +214,7 @@ public sealed class AnalysisService(AppDbContext db, OcrParserService parser)
             {
                 var maxDistance = Math.Max(1, normalized.Length / 5);
                 var candidates = normalizedIngredients
-                    .Select(x => new { Ingredient = x, Distance = LevenshteinMatcher.Distance(normalized, x.Norm) })
+                    .Select(x => new { Ingredient = x, Distance = LevenshteinMatcher.Distance(normalized, x.Norm, maxDistance) })
                     .Where(x => x.Ingredient.Norm.Length >= 5 && x.Distance <= maxDistance)
                     .OrderBy(x => x.Distance)
                     .Take(2)
@@ -187,9 +236,9 @@ public sealed class AnalysisService(AppDbContext db, OcrParserService parser)
                 matchType = "UNKNOWN";
             }
 
-            if (matched is null)
+            if (matched == default)
             {
-                matches.Add(new DetailedIngredientMatch(term, null, null, "UNKNOWN", "UNKNOWN", [], [], []));
+                matches.Add(new DetailedIngredientMatch(term, null, null, "UNKNOWN", "UNKNOWN", "UNKNOWN", [], [], []));
                 continue;
             }
 
@@ -197,6 +246,7 @@ public sealed class AnalysisService(AppDbContext db, OcrParserService parser)
             var personalReasons = new List<string>();
             var sources = new List<string>();
             var highestLevel = "GREEN";
+            var highestGeneralLevel = "GREEN";
 
             void Promote(string level)
             {
@@ -209,6 +259,8 @@ public sealed class AnalysisService(AppDbContext db, OcrParserService parser)
                 if (!hasTargets)
                 {
                     Promote(rule.MucCanhBao);
+                    if (Rank(rule.MucCanhBao) > Rank(highestGeneralLevel))
+                        highestGeneralLevel = rule.MucCanhBao;
                     if (rule.MucCanhBao is "RED" or "YELLOW" && !string.IsNullOrWhiteSpace(rule.DieuKienCanhBao))
                     {
                         var reason = $"{matched.TenThanhPhan}: {rule.DieuKienCanhBao}";
@@ -256,6 +308,7 @@ public sealed class AnalysisService(AppDbContext db, OcrParserService parser)
                 matched.TenThanhPhan,
                 matchType,
                 highestLevel,
+                highestGeneralLevel,
                 generalReasons.Distinct().ToArray(),
                 personalReasons.Distinct().ToArray(),
                 sources.Distinct().ToArray()));
@@ -359,7 +412,7 @@ public sealed class AnalysisService(AppDbContext db, OcrParserService parser)
                     MaKetQua = analysis.MaKetQua,
                     MaThanhPhan = item.IngredientId,
                     TenNhanDien = label,
-                    MucCanhBao = item.WarningLevel == "RED" && item.PersonalReasons.Count == 0 ? "RED" : "YELLOW",
+                    MucCanhBao = item.GeneralWarningLevel,
                     LyDo = string.Join("; ", item.GeneralReasons),
                     NguonCanhBao = source,
                     LoaiCanhBao = "CHUNG"

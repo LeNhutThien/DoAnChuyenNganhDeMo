@@ -29,13 +29,18 @@ public sealed record ExternalBarcodeLookupResult(
 public sealed partial class ExternalBarcodeLookupService(
     HttpClient httpClient,
     IMemoryCache cache,
+    IConfiguration configuration,
     ILogger<ExternalBarcodeLookupService> logger)
 {
     private static readonly ConcurrentDictionary<string, Queue<DateTimeOffset>> RateWindows = new();
     private static readonly object RateLock = new();
 
-    private const int OffFamilyLimitPerMinute = 12; // Safe margin below 15 req/min/IP
-    private const int UpcItemDbLimitPerMinute = 5;  // Safe margin below 6 lookup/min
+    private int OffFamilyLimitPerMinute => configuration.GetValue("ExternalApis:OffFamilyLimitPerMinute", 12);
+    private int UpcItemDbLimitPerMinute => configuration.GetValue("ExternalApis:UpcItemDbLimitPerMinute", 5);
+    private string OpenFoodFactsBaseUrl => (configuration["ExternalApis:OpenFoodFactsBaseUrl"] ?? "https://world.openfoodfacts.org").TrimEnd('/');
+    private string OpenBeautyFactsBaseUrl => (configuration["ExternalApis:OpenBeautyFactsBaseUrl"] ?? "https://world.openbeautyfacts.org").TrimEnd('/');
+    private string OpenProductsFactsBaseUrl => (configuration["ExternalApis:OpenProductsFactsBaseUrl"] ?? "https://world.openproductsfacts.org").TrimEnd('/');
+    private string UpcItemDbLookupUrl => configuration["ExternalApis:UpcItemDbLookupUrl"] ?? "https://api.upcitemdb.com/prod/trial/lookup";
 
     public async Task<ExternalBarcodeLookupResult> LookupAsync(
         string barcode,
@@ -83,11 +88,15 @@ public sealed partial class ExternalBarcodeLookupService(
 
         var result = new ExternalBarcodeLookupResult(found is not null, found, tried, notices);
 
-        // Cache found results longer than misses so repeated scans don't burn API quotas
-        var ttl = found is not null
-            ? TimeSpan.FromMinutes(30)
-            : notices.Count > 0 ? TimeSpan.FromMinutes(1) : TimeSpan.FromMinutes(5);
-        cache.Set(cacheKey, result, ttl);
+        // Cache found results or clean misses; do not cache transient errors (network/timeout/429/5xx)
+        if (found is not null)
+        {
+            cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+        }
+        else if (notices.Count == 0)
+        {
+            cache.Set(cacheKey, result, TimeSpan.FromMinutes(5));
+        }
 
         return result;
     }
@@ -103,7 +112,7 @@ public sealed partial class ExternalBarcodeLookupService(
         }
 
         tried.Add(sourceLabel);
-        var url = $"https://world.openfoodfacts.org/api/v3/product/{Uri.EscapeDataString(barcode)}?product_type=all&fields=product_name,product_name_vi,brands,countries,ingredients_text,ingredients_text_vi,ingredients_text_en,image_front_small_url,categories,product_type";
+        var url = $"{OpenFoodFactsBaseUrl}/api/v3/product/{Uri.EscapeDataString(barcode)}?product_type=all&fields=product_name,product_name_vi,brands,countries,ingredients_text,ingredients_text_vi,ingredients_text_en,image_front_small_url,categories,product_type";
         using var doc = await GetJsonAsync(url, sourceLabel, notices, ct);
         if (doc is null) return null;
 
@@ -117,10 +126,10 @@ public sealed partial class ExternalBarcodeLookupService(
         var rawType = GetString(prod, "product_type")?.ToLowerInvariant();
         var (detectedType, sourceCode, sourceName, sourceHost) = rawType switch
         {
-            "beauty" => ("MY_PHAM", "OPEN_BEAUTY_FACTS", "Open Beauty Facts (qua OFF v3)", "https://world.openbeautyfacts.org"),
-            "food" => ("THUC_PHAM", "OPEN_FOOD_FACTS", "Open Food Facts", "https://world.openfoodfacts.org"),
-            "product" => ((string?)null, "OPEN_PRODUCTS_FACTS", "Open Products Facts (qua OFF v3)", "https://world.openproductsfacts.org"),
-            _ => ("THUC_PHAM", "OPEN_FOOD_FACTS", "Open Food Facts v3", "https://world.openfoodfacts.org")
+            "beauty" => ("MY_PHAM", "OPEN_BEAUTY_FACTS", "Open Beauty Facts (qua OFF v3)", OpenBeautyFactsBaseUrl),
+            "food" => ("THUC_PHAM", "OPEN_FOOD_FACTS", "Open Food Facts", OpenFoodFactsBaseUrl),
+            "product" => ((string?)null, "OPEN_PRODUCTS_FACTS", "Open Products Facts (qua OFF v3)", OpenProductsFactsBaseUrl),
+            _ => ((string?)null, "OPEN_FOOD_FACTS", "Open Food Facts v3", OpenFoodFactsBaseUrl)
         };
 
         return BuildOpenFactsProduct(barcode, prod, sourceCode, sourceName, $"{sourceHost}/product/{Uri.EscapeDataString(barcode)}", detectedType);
@@ -130,7 +139,7 @@ public sealed partial class ExternalBarcodeLookupService(
         string barcode, List<string> tried, List<string> notices, CancellationToken ct) =>
         TryOpenFactsV2HostAsync(
             barcode,
-            "https://world.openfoodfacts.org",
+            OpenFoodFactsBaseUrl,
             "OPEN_FOOD_FACTS",
             "Open Food Facts",
             "THUC_PHAM",
@@ -142,7 +151,7 @@ public sealed partial class ExternalBarcodeLookupService(
         string barcode, List<string> tried, List<string> notices, CancellationToken ct) =>
         TryOpenFactsV2HostAsync(
             barcode,
-            "https://world.openbeautyfacts.org",
+            OpenBeautyFactsBaseUrl,
             "OPEN_BEAUTY_FACTS",
             "Open Beauty Facts",
             "MY_PHAM",
@@ -154,7 +163,7 @@ public sealed partial class ExternalBarcodeLookupService(
         string barcode, List<string> tried, List<string> notices, CancellationToken ct) =>
         TryOpenFactsV2HostAsync(
             barcode,
-            "https://world.openproductsfacts.org",
+            OpenProductsFactsBaseUrl,
             "OPEN_PRODUCTS_FACTS",
             "Open Products Facts",
             null,
@@ -185,7 +194,10 @@ public sealed partial class ExternalBarcodeLookupService(
         if (doc is null) return null;
 
         var root = doc.RootElement;
-        if (!root.TryGetProperty("status", out var statusEl) || statusEl.ValueKind != JsonValueKind.Number || statusEl.GetInt32() != 1)
+        var isOk = root.TryGetProperty("status", out var statusEl)
+            && ((statusEl.ValueKind == JsonValueKind.Number && statusEl.TryGetInt32(out var status) && status == 1)
+                || (statusEl.ValueKind == JsonValueKind.String && string.Equals(statusEl.GetString()?.Trim(), "1", StringComparison.Ordinal)));
+        if (!isOk)
             return null;
         if (!root.TryGetProperty("product", out var prod) || prod.ValueKind != JsonValueKind.Object)
             return null;
@@ -204,7 +216,7 @@ public sealed partial class ExternalBarcodeLookupService(
         }
 
         tried.Add(sourceName);
-        var url = $"https://api.upcitemdb.com/prod/trial/lookup?upc={Uri.EscapeDataString(barcode)}";
+        var url = $"{UpcItemDbLookupUrl}?upc={Uri.EscapeDataString(barcode)}";
         using var doc = await GetJsonAsync(url, sourceName, notices, ct);
         if (doc is null) return null;
 
@@ -263,13 +275,14 @@ public sealed partial class ExternalBarcodeLookupService(
             if (!response.IsSuccessStatusCode)
             {
                 logger.LogWarning("{Source} returned HTTP {Status} for {Url}", sourceLabel, response.StatusCode, url);
+                notices.Add($"{sourceLabel} tạm thời gặp sự cố (HTTP {(int)response.StatusCode}).");
                 return null;
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
             return await JsonDocument.ParseAsync(stream, cancellationToken: ct);
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             notices.Add($"{sourceLabel}: hết thời gian chờ phản hồi.");
             return null;

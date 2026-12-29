@@ -37,7 +37,8 @@ public sealed class ProductsController(AppDbContext db) : WebBaseController
     [HttpPost("create")]
     public async Task<IActionResult> Create(ProductFormViewModel model, CancellationToken cancellationToken)
     {
-        if (await db.SanPhams.AnyAsync(x => x.MaVach == model.MaVach && model.MaVach != null, cancellationToken))
+        var barcode = EmptyToNull(model.MaVach);
+        if (barcode is not null && await db.SanPhams.AnyAsync(x => x.MaVach == barcode, cancellationToken))
             ModelState.AddModelError(nameof(model.MaVach), "Mã vạch này đã được gán cho sản phẩm khác.");
         await ValidateCategory(model, cancellationToken);
         if (!ModelState.IsValid) return View("Form", await PrepareForm(model, cancellationToken));
@@ -47,7 +48,7 @@ public sealed class ProductsController(AppDbContext db) : WebBaseController
             TenSanPham = model.TenSanPham.Trim(),
             MaLoai = model.MaLoai,
             MaDanhMuc = model.MaDanhMuc,
-            MaVach = EmptyToNull(model.MaVach),
+            MaVach = barcode,
             ThuongHieu = EmptyToNull(model.ThuongHieu),
             NhaSanXuat = EmptyToNull(model.NhaSanXuat),
             XuatXu = EmptyToNull(model.XuatXu),
@@ -92,7 +93,8 @@ public sealed class ProductsController(AppDbContext db) : WebBaseController
     {
         var product = await db.SanPhams.Include(x => x.ThanhPhans).SingleOrDefaultAsync(x => x.MaSanPham == id, cancellationToken);
         if (product is null) return NotFound();
-        if (await db.SanPhams.AnyAsync(x => x.MaSanPham != id && x.MaVach == model.MaVach && model.MaVach != null, cancellationToken))
+        var barcode = EmptyToNull(model.MaVach);
+        if (barcode is not null && await db.SanPhams.AnyAsync(x => x.MaSanPham != id && x.MaVach == barcode, cancellationToken))
             ModelState.AddModelError(nameof(model.MaVach), "Mã vạch này đã được gán cho sản phẩm khác.");
         await ValidateCategory(model, cancellationToken);
         if (!ModelState.IsValid) return View("Form", await PrepareForm(model, cancellationToken));
@@ -101,7 +103,7 @@ public sealed class ProductsController(AppDbContext db) : WebBaseController
         product.TenSanPham = model.TenSanPham.Trim();
         product.MaLoai = model.MaLoai;
         product.MaDanhMuc = model.MaDanhMuc;
-        product.MaVach = EmptyToNull(model.MaVach);
+        product.MaVach = barcode;
         product.ThuongHieu = EmptyToNull(model.ThuongHieu);
         product.NhaSanXuat = EmptyToNull(model.NhaSanXuat);
         product.XuatXu = EmptyToNull(model.XuatXu);
